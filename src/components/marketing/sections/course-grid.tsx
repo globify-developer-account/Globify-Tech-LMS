@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CourseCard } from "@/components/lms/course-card";
 import type { CourseCardData } from "@/server/services/courses";
@@ -13,9 +13,9 @@ export function CourseGridSection({ data, courses }: { data: { title?: string; s
       <div className="container-x">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionIntro eyebrow="Courses" title={data.title ?? "Featured courses"} subtitle={data.subtitle} className="mb-0 md:mb-0" />
-          <Button asChild variant="ghost" className="mb-2 hidden md:inline-flex">
+          <Button asChild variant="secondary" className="mb-2 hidden md:inline-flex">
             <Link href="/courses">
-              {data.ctaLabel ?? "View all courses"} <ArrowRight className="rtl:rotate-180" />
+              {data.ctaLabel ?? "View all courses"} <ArrowUpRight className="rtl:-scale-x-100" />
             </Link>
           </Button>
         </div>

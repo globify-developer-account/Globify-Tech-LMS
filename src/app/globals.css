@@ -94,15 +94,19 @@
     font-family: var(--font-arabic), var(--font-sans);
   }
 
+  /* Arabic script joins its letters, so tracking of any kind breaks words apart. */
+  [dir="rtl"] * {
+    letter-spacing: 0 !important;
+  }
+
   ::selection {
-    background: var(--accent-soft);
-    color: var(--fg);
+    background: var(--brand-blue);
+    color: #ffffff;
   }
 
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-    border-radius: 4px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -117,36 +121,39 @@
   }
 }
 
-/* ───────────── Typography scale ───────────── */
+/* ───────────── Typography scale ─────────────
+   Headings are set heavy and tight; the display size is for the home hero.
+   These names are registered with tailwind-merge in src/lib/utils, so
+   cn("text-h1", "text-fg") keeps both the size and the colour. */
 @utility text-display {
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  line-height: 1.02;
-  font-weight: 600;
-  letter-spacing: -0.035em;
+  font-size: clamp(2.75rem, 6.4vw, 5.75rem);
+  line-height: 0.95;
+  font-weight: 800;
+  letter-spacing: -0.045em;
 }
 @utility text-h1 {
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  line-height: 1.08;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.1rem, 4.4vw, 3.25rem);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }
 @utility text-h2 {
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
 @utility text-h3 {
   font-size: 1.5rem;
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 @utility text-h4 {
   font-size: 1.125rem;
-  line-height: 1.35;
+  line-height: 1.3;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.018em;
 }
 @utility text-body-lg {
   font-size: 1.125rem;
@@ -167,23 +174,45 @@
   letter-spacing: 0.01em;
 }
 @utility text-label {
-  font-size: 0.75rem;
-  line-height: 1;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.2;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+/* Small mono label with an accent square in front of it, used above section titles. */
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  &::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 1px;
+    background: var(--accent);
+  }
 }
 
 /* ───────────── Surfaces ───────────── */
 @utility surface {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
 }
 @utility surface-raised {
   background: var(--surface-raised);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
 }
 @utility surface-hover {
@@ -192,16 +221,58 @@
     box-shadow var(--dur-base) var(--ease-out),
     border-color var(--dur-base) var(--ease-out);
   &:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
     border-color: var(--border-strong);
   }
 }
+/* Frosted panel: the floating header, menus over content. */
+@utility glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+
+/* ───────────── Buttons with depth ─────────────
+   Skins only; size, radius and focus live in components/ui/button.tsx.
+   btn-brand is the Globify blue call to action. */
+@utility btn-brand {
+  background: var(--btn-brand-bg);
+  color: var(--btn-brand-fg);
+  box-shadow: var(--btn-brand-shadow);
+  &:hover {
+    box-shadow: var(--btn-brand-shadow-hover);
+    filter: brightness(1.06);
+  }
+}
+@utility btn-glass {
+  background: var(--btn-glass-bg);
+  color: var(--btn-glass-fg);
+  box-shadow: var(--btn-glass-shadow);
+  &:hover {
+    background: var(--btn-glass-bg-hover);
+  }
+}
+@utility btn-light {
+  background: var(--btn-light-bg);
+  color: var(--btn-light-fg);
+  box-shadow: var(--btn-light-shadow);
+  &:hover {
+    filter: brightness(0.96);
+  }
+}
+
 @utility gradient-text {
-  background: var(--gradient-brand);
+  background: var(--gradient-brand-text);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+/* Brand light (indigo) rising from the bottom edge of a section. */
+@utility glow-brand {
+  background-image: var(--glow-brand);
 }
 @utility gradient-brand {
   background: var(--gradient-brand);
@@ -320,6 +391,57 @@
   border: 1px solid var(--border);
   padding: 0.5rem 0.75rem;
   text-align: start;
+}
+
+/* ───────────── Home hero: tilted course board ─────────────
+   A glass panel of real course tiles, turned in 3D. It settles into place
+   once on load; that is the page's one unprompted motion. */
+.tilt-stage {
+  --tilt-x: 9deg;
+  --tilt-y: -21deg;
+  --tilt-z: 3.5deg;
+  perspective: 1700px;
+  perspective-origin: 30% 40%;
+}
+[dir="rtl"] .tilt-stage {
+  --tilt-y: 21deg;
+  --tilt-z: -3.5deg;
+  perspective-origin: 70% 40%;
+}
+.tilt-board {
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) rotateZ(var(--tilt-z));
+  transform-origin: 0% 50%;
+  border: 1px solid color-mix(in srgb, var(--accent-2) 42%, transparent);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 0 46px -6px color-mix(in srgb, var(--accent-2) 28%, transparent),
+    0 50px 90px -40px rgba(0, 0, 0, 0.85);
+  animation: tilt-settle 1100ms var(--ease-out) both;
+}
+[dir="rtl"] .tilt-board {
+  transform-origin: 100% 50%;
+}
+@keyframes tilt-settle {
+  from {
+    opacity: 0;
+    transform: rotateX(calc(var(--tilt-x) * 1.8)) rotateY(calc(var(--tilt-y) * 1.6)) rotateZ(calc(var(--tilt-z) * 1.7)) translate3d(0, 4%, -120px);
+  }
+  to {
+    opacity: 1;
+    transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) rotateZ(var(--tilt-z));
+  }
+}
+/* Below the two-column layout the board lies almost flat, so its tiles stay readable. */
+@media (width < 1024px) {
+  .tilt-stage {
+    --tilt-x: 7deg;
+    --tilt-y: 0deg;
+    --tilt-z: -1.5deg;
+  }
+  .tilt-board {
+    transform-origin: 50% 0%;
+    animation: none;
+  }
 }
 
 /* ───────────── Motion helpers ───────────── */

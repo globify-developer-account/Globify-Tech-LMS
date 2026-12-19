@@ -15,10 +15,10 @@ export interface FeaturesData {
 export function SectionIntro({ eyebrow, title, subtitle, align = "start", className }: { eyebrow?: string; title?: string; subtitle?: string; align?: "start" | "center"; className?: string }) {
   if (!eyebrow && !title && !subtitle) return null;
   return (
-    <Reveal className={cn("mb-10 flex max-w-2xl flex-col gap-3 md:mb-14", align === "center" && "mx-auto items-center text-center", className)}>
-      {eyebrow ? <p className="text-label text-accent">{eyebrow}</p> : null}
+    <Reveal className={cn("mb-10 flex max-w-3xl flex-col gap-4 md:mb-14", align === "center" && "mx-auto items-center text-center", className)}>
+      {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
       {title ? <h2 className="text-h1 text-fg">{title}</h2> : null}
-      {subtitle ? <p className="text-body-lg text-fg-muted">{subtitle}</p> : null}
+      {subtitle ? <p className="max-w-2xl text-body-lg text-fg-muted">{subtitle}</p> : null}
     </Reveal>
   );
 }
@@ -36,7 +36,7 @@ export function FeaturesSection({ data }: { data: FeaturesData }) {
             return (
               <RevealItem key={item.title} className={bento}>
                 <div className={cn("surface surface-hover flex h-full gap-4 p-6", layout === "list" ? "flex-row" : "flex-col")}>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent ring-1 ring-accent/25">
                     <Icon className="size-5" />
                   </span>
                   <div className="flex flex-col gap-1.5">

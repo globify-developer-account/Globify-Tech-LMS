@@ -24,9 +24,9 @@ export function TestimonialsSection({ data, items }: { data: { title?: string; s
         <RevealGroup className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {items.map((t) => (
             <RevealItem key={t.id}>
-              <figure className="surface flex h-full flex-col gap-5 p-6">
+              <figure className="surface flex h-full flex-col gap-5 p-7">
                 <Quote className="size-5 text-accent" aria-hidden />
-                <blockquote className="text-body text-fg">{t.quote}</blockquote>
+                <blockquote className="text-[17px] leading-relaxed text-fg">{t.quote}</blockquote>
                 <figcaption className="mt-auto flex items-center gap-3 border-t border-border pt-4">
                   <Avatar name={t.name} src={t.avatar?.url} size="md" />
                   <div className="flex min-w-0 flex-col">

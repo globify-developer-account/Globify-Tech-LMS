@@ -24,9 +24,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </Link>
         </footer>
       </div>
-      <aside className="relative hidden overflow-hidden bg-fg text-fg-inverse lg:block">
-        <div className="absolute inset-0 bg-[radial-gradient(900px_500px_at_20%_10%,rgba(37,99,255,.35),transparent_60%),radial-gradient(700px_400px_at_90%_90%,rgba(124,58,237,.35),transparent_60%)]" aria-hidden />
-        <div className="grid-fade absolute inset-0 opacity-30" aria-hidden />
+      {/* The violet of the course posters, in both themes; the text on it is always white. */}
+      <aside className="relative hidden overflow-hidden bg-[linear-gradient(180deg,var(--brand-indigo)_0%,#1e0b6f_100%)] text-white lg:block">
+        <div className="absolute inset-0 bg-[radial-gradient(900px_500px_at_15%_5%,rgba(24,89,227,.6),transparent_60%),radial-gradient(700px_400px_at_95%_95%,rgba(142,42,224,.55),transparent_60%)]" aria-hidden />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,.07)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,#000_30%,transparent_100%)] bg-[size:48px_48px]" aria-hidden />
         <div className="relative flex h-full flex-col justify-between p-12">
           <p className="text-label text-white/60">Learn today. Lead tomorrow.</p>
           <div className="flex flex-col gap-6">

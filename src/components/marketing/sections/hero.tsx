@@ -1,15 +1,8 @@
-"use client";
-
-import * as React from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import { useTheme } from "next-themes";
-import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, PlayCircle } from "lucide-react";
+import { ArrowRight, ArrowUpRight, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-const HeroScene = dynamic(() => import("../hero-scene"), { ssr: false, loading: () => null });
+import { posterImage } from "@/config/course-posters";
 
 export interface HeroData {
   eyebrow?: string;
@@ -19,51 +12,46 @@ export interface HeroData {
   primaryCta?: { label: string; href: string };
   secondaryCta?: { label: string; href: string };
   variant?: "cinematic" | "minimal" | "split";
+  /** Shows the tilted poster board beside the headline, and the row of all courses under it. */
   show3d?: boolean;
   mediaUrl?: string | null;
 }
 
-export function HeroSection({ data, stats }: { data: HeroData; stats?: Array<{ value: string; label: string }> }) {
-  const { resolvedTheme } = useTheme();
-  const reduce = useReducedMotion();
-  const [canRender3d, setCanRender3d] = React.useState(false);
-  React.useEffect(() => {
-    if (data.show3d === false || reduce) return;
-    const mq = window.matchMedia("(min-width: 768px)");
-    const update = () => setCanRender3d(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, [data.show3d, reduce]);
+/** A course poster on the hero. Plain data, resolved by the section renderer. */
+export interface HeroPosterItem {
+  slug: string;
+  title: string;
+  duration: string;
+  /** The course page when the course is in the catalogue, otherwise the catalogue itself. */
+  href: string;
+}
 
-  const variant = data.variant ?? "cinematic";
-  const words = [data.headline, data.headline2].filter(Boolean) as string[];
+// Board order: posters 1, 2, 3, 6, 4, 5, so no column repeats a background colour.
+const BOARD_ORDER = [0, 1, 2, 5, 3, 4];
+
+export function HeroSection({ data, stats, posters = [] }: { data: HeroData; stats?: Array<{ value: string; label: string }>; posters?: HeroPosterItem[] }) {
+  const minimal = data.variant === "minimal";
+  const lines = [data.headline, data.headline2].filter(Boolean) as string[];
+  const showPosters = !minimal && data.show3d !== false && posters.length > 0;
+  const showBoard = showPosters || (!minimal && !!data.mediaUrl);
 
   return (
-    <section className={cn("relative overflow-hidden", variant === "minimal" ? "py-20 md:py-28" : "pt-16 pb-20 md:pt-24 md:pb-28 lg:pt-28")}>
-      <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden />
-      <div className="grid-fade pointer-events-none absolute inset-x-0 top-0 h-[520px] opacity-60" aria-hidden />
-      <div className={cn("container-x relative grid items-center gap-12", variant === "minimal" ? "text-center" : "lg:grid-cols-12")}>
-        <div className={cn("flex flex-col gap-6", variant === "minimal" ? "mx-auto max-w-3xl items-center" : "lg:col-span-7")}>
-          {data.eyebrow ? (
-            <motion.span initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 text-caption text-fg-muted backdrop-blur">
-              <span className="size-1.5 rounded-full bg-accent-2" />
-              {data.eyebrow}
-            </motion.span>
-          ) : null}
+    // As the first thing on a page, the hero slides up under the floating header (72px tall).
+    <section className={cn("relative overflow-hidden first:-mt-18", minimal ? "py-20 first:pt-38 md:py-28 md:first:pt-46" : "pt-12 pb-16 first:pt-30 md:pt-20 md:pb-24 md:first:pt-38")}>
+      <div className="hero-glow pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]" aria-hidden />
+      {showBoard ? <HeroArcs /> : null}
+      <div className={cn("container-x relative grid items-center gap-x-10 gap-y-14", minimal ? "text-center" : showBoard && "lg:grid-cols-12")}>
+        <div className={cn("flex flex-col gap-7", minimal ? "mx-auto max-w-3xl items-center" : "lg:col-span-7")}>
+          {data.eyebrow ? <p className="eyebrow w-fit rounded-full border border-border-strong bg-surface/60 px-3.5 py-2 text-fg">{data.eyebrow}</p> : null}
           <h1 className="text-display text-fg">
-            {words.map((w, i) => (
-              <motion.span key={i} initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.08 + i * 0.12, ease: [0.2, 0.8, 0.2, 1] }} className={cn("block", i === words.length - 1 && words.length > 1 && "gradient-text pb-1")}>
-                {w}
-              </motion.span>
+            {lines.map((line, i) => (
+              <span key={i} className={cn("block", i === lines.length - 1 && lines.length > 1 && "gradient-text pb-[0.08em]")}>
+                {line}
+              </span>
             ))}
           </h1>
-          {data.subheadline ? (
-            <motion.p initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }} className="max-w-xl text-body-lg text-fg-muted">
-              {data.subheadline}
-            </motion.p>
-          ) : null}
-          <motion.div initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.4 }} className="flex flex-wrap items-center gap-3">
+          {data.subheadline ? <p className="max-w-xl text-body-lg text-fg-muted md:text-xl md:leading-relaxed">{data.subheadline}</p> : null}
+          <div className="flex flex-wrap items-center gap-3">
             {data.primaryCta ? (
               <Button asChild size="lg">
                 <Link href={data.primaryCta.href}>
@@ -78,33 +66,112 @@ export function HeroSection({ data, stats }: { data: HeroData; stats?: Array<{ v
                 </Link>
               </Button>
             ) : null}
-          </motion.div>
+          </div>
           {stats?.length ? (
-            <motion.dl initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.55 }} className="mt-4 grid grid-cols-2 gap-6 border-t border-border pt-6 sm:grid-cols-4">
+            <dl className="mt-2 grid w-full grid-cols-2 gap-y-6 border-t border-border pt-7 sm:grid-cols-4">
               {stats.slice(0, 4).map((s) => (
-                <div key={s.label} className="flex flex-col gap-0.5">
+                <div key={s.label} className="flex flex-col gap-1.5 sm:border-s sm:border-border sm:ps-5 sm:first:border-s-0 sm:first:ps-0">
                   <dt className="order-2 text-caption text-fg-muted">{s.label}</dt>
-                  <dd className="order-1 text-h3 text-fg">{s.value}</dd>
+                  <dd className="order-1 text-h2 tabular-nums text-fg">{s.value}</dd>
                 </div>
               ))}
-            </motion.dl>
+            </dl>
           ) : null}
         </div>
-        {variant !== "minimal" ? (
-          <div className="relative hidden aspect-square w-full lg:col-span-5 lg:block">
-            {canRender3d ? (
-              <div className="absolute inset-0">
-                <HeroScene dark={resolvedTheme === "dark"} />
-              </div>
-            ) : data.mediaUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={data.mediaUrl} alt="" className="absolute inset-0 size-full rounded-2xl object-cover" />
-            ) : (
-              <div className="absolute inset-8 rounded-full bg-[radial-gradient(circle_at_30%_30%,var(--accent-soft),transparent_60%)]" aria-hidden />
-            )}
-          </div>
-        ) : null}
+        {showBoard ? <HeroBoard posters={showPosters ? posters : []} mediaUrl={data.mediaUrl} /> : null}
       </div>
+      {showPosters ? <PosterRail posters={posters} /> : null}
     </section>
+  );
+}
+
+/** Thin orbit lines behind the board, with one violet arc. */
+function HeroArcs() {
+  return (
+    <svg aria-hidden viewBox="0 0 800 800" fill="none" className="pointer-events-none absolute -end-[12%] top-[38%] hidden h-[110%] max-h-[1100px] -translate-y-1/2 text-fg lg:block rtl:-scale-x-100">
+      {[190, 270, 350, 430].map((r, i) => (
+        <circle key={r} cx="500" cy="400" r={r} stroke="currentColor" strokeOpacity={0.08 - i * 0.015} />
+      ))}
+      <path d="M 163 268 A 362 362 0 0 1 548 41" stroke="var(--accent-3)" strokeOpacity="0.6" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * The board: six course posters on a glass panel turned in 3D (see .tilt-board
+ * in globals.css). Each poster opens its course. With a hero image set in the
+ * CMS, the image takes the panel instead.
+ */
+function HeroBoard({ posters, mediaUrl }: { posters: HeroPosterItem[]; mediaUrl?: string | null }) {
+  const onBoard = BOARD_ORDER.map((i) => posters[i]).filter((p): p is HeroPosterItem => !!p);
+  return (
+    <div className="tilt-stage relative lg:col-span-5">
+      <div className="tilt-board glass relative rounded-[22px] p-3 lg:w-[128%]">
+        <div className="flex items-center gap-3 px-1.5 pt-0.5 pb-3">
+          <span className="flex gap-1.5" aria-hidden>
+            <i className="size-2 rounded-full bg-fg/25" />
+            <i className="size-2 rounded-full bg-fg/25" />
+            <i className="size-2 rounded-full bg-fg/25" />
+          </span>
+          <span className="text-label text-fg-muted">{posters.length ? `${posters.length} courses` : "Globify Tech"}</span>
+          <Link href="/courses" className="text-label ms-auto inline-flex items-center gap-1 rounded-full border border-border-strong px-2.5 py-1.5 text-accent-2 transition-colors hover:text-fg">
+            All courses <ArrowUpRight className="size-3 rtl:-scale-x-100" />
+          </Link>
+        </div>
+        {mediaUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={mediaUrl} alt="" className="aspect-[4/3] w-full rounded-[14px] object-cover" />
+        ) : (
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {onBoard.map((p, i) => (
+              <li key={p.slug} className={cn(i >= 4 && "hidden sm:block")}>
+                <Link href={p.href} className="group block overflow-hidden rounded-[14px] ring-1 ring-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img {...posterImage(p)} sizes="(min-width: 1024px) 220px, 32vw" alt={`${p.title}, ${p.duration}`} className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Every course poster in one row that scrolls sideways, numbered as the institute numbers them. */
+function PosterRail({ posters }: { posters: HeroPosterItem[] }) {
+  return (
+    <div className="relative mt-16 md:mt-24">
+      <div className="container-x flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-3">
+          <p className="eyebrow">{posters.length} courses</p>
+          <h2 className="text-h2 text-fg">Pick the skill you want to earn from.</h2>
+        </div>
+        <Button asChild variant="secondary">
+          <Link href="/courses">
+            All courses <ArrowUpRight className="rtl:-scale-x-100" />
+          </Link>
+        </Button>
+      </div>
+      <ul className="scrollbar-thin mt-8 flex snap-x snap-proximity gap-4 overflow-x-auto scroll-px-(--rail-pad) px-(--rail-pad) pb-5 [--rail-pad:1rem] sm:[--rail-pad:1.5rem] lg:[--rail-pad:max(2rem,calc((100vw-var(--container))/2+2rem))]">
+        {posters.map((p, i) => (
+          <li key={p.slug} className="w-[60vw] max-w-[248px] shrink-0 snap-start">
+            <Link href={p.href} className="group flex flex-col gap-3 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+              <div className="overflow-hidden rounded-2xl border border-border transition-[border-color,box-shadow] duration-200 group-hover:border-border-strong group-hover:shadow-[var(--shadow-card-hover)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img {...posterImage(p)} sizes="248px" alt="" loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+              </div>
+              <div className="flex flex-col gap-1.5 px-1">
+                <span className="text-label text-fg-subtle">
+                  Course {String(i + 1).padStart(2, "0")} / {posters.length}
+                </span>
+                <span className="text-[15px] leading-snug font-semibold tracking-tight text-fg transition-colors group-hover:text-accent">{p.title}</span>
+                <span className="text-caption text-fg-muted">{p.duration}</span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

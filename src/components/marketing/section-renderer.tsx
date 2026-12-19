@@ -2,7 +2,8 @@ import type { PageSectionType } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { getFeaturedCourses, COURSE_CARD_SELECT } from "@/server/services/courses";
 import { getFeaturedTestimonials, getFaqs, getUpcomingEvents, getFeaturedStories, getPublicInstructors, getPublishedPrograms, getPublishedPaths, getRecentPosts } from "@/server/services/cms";
-import { HeroSection, type HeroData } from "./sections/hero";
+import { COURSE_POSTERS } from "@/config/course-posters";
+import { HeroSection, type HeroData, type HeroPosterItem } from "./sections/hero";
 import { FeaturesSection, type FeaturesData } from "./sections/features";
 import { StatsSection, type StatsData } from "./sections/stats";
 import { TestimonialsSection } from "./sections/testimonials";
@@ -29,7 +30,17 @@ export async function renderSection(section: RenderableSection, ctx?: { heroStat
   switch (section.type) {
     case "HERO": {
       const media = d.mediaId ? await prisma.media.findUnique({ where: { id: String(d.mediaId) }, select: { url: true } }) : null;
-      return <HeroSection key={section.id} data={{ ...(d as unknown as HeroData), mediaUrl: media?.url ?? null }} stats={ctx?.heroStats} />;
+      // The hero shows the course posters. Each one opens its course when that course is
+      // in the catalogue (under its own slug or a stand-in), and the catalogue otherwise.
+      const wantsPosters = d.variant !== "minimal" && d.show3d !== false && !media;
+      const live = wantsPosters ? new Set((await prisma.course.findMany({ where: { status: "PUBLISHED", deletedAt: null }, select: { slug: true } })).map((c) => c.slug)) : new Set<string>();
+      const posters: HeroPosterItem[] = wantsPosters
+        ? COURSE_POSTERS.map((p) => {
+            const slug = [p.slug, ...(p.also ?? [])].find((x) => live.has(x));
+            return { slug: p.slug, title: p.title, duration: p.duration, href: slug ? `/courses/${slug}` : "/courses" };
+          })
+        : [];
+      return <HeroSection key={section.id} data={{ ...(d as unknown as HeroData), mediaUrl: media?.url ?? null }} stats={ctx?.heroStats} posters={posters} />;
     }
     case "TEXT":
       return <TextSection key={section.id} data={d as never} />;

@@ -258,7 +258,7 @@ export function BlogSection({ data, posts }: { data: { title?: string; subtitle?
       <div className="container-x">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionIntro eyebrow="Blog" title={data.title ?? "From the blog"} subtitle={data.subtitle} className="mb-0 md:mb-0" />
-          <Button asChild variant="ghost" className="mb-2 hidden md:inline-flex">
+          <Button asChild variant="secondary" className="mb-2 hidden md:inline-flex">
             <Link href="/blog">
               All articles <ArrowRight className="rtl:rotate-180" />
             </Link>
@@ -299,7 +299,7 @@ export function LearningPathsSection({ data, paths }: { data: { title?: string; 
               <Link href={`/learning-paths/${p.slug}`} className="group surface surface-hover flex h-full flex-col gap-5 p-6">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    {p.careerGoal ? <p className="text-label text-accent">{p.careerGoal}</p> : null}
+                    {p.careerGoal ? <p className="text-label text-accent-2">{p.careerGoal}</p> : null}
                     <h3 className="mt-1 text-h4 text-fg group-hover:text-accent">{p.title}</h3>
                   </div>
                   <ChevronRight className="size-5 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />

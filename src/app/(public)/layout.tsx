@@ -27,7 +27,9 @@ const DEFAULT_FOOTER: FooterColumn[] = [
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const [t, tf, headerNav, footerNav, session] = await Promise.all([getTranslations("nav"), getTranslations("footer"), getNavigation("header"), getNavigation("footer"), getSession()]);
   const header = headerNav.length ? headerNav : DEFAULT_HEADER;
-  const footer: FooterColumn[] = footerNav.length ? footerNav.map((col) => ({ id: col.id, label: col.label, items: col.children.map((c) => ({ id: c.id, label: c.label, href: c.href })) })) : DEFAULT_FOOTER;
+  // The footer shows groups of links. A CMS footer menu holding only plain links has no groups, so the default one is used.
+  const footerGroups = footerNav.filter((col) => col.children.length > 0);
+  const footer: FooterColumn[] = footerGroups.length ? footerGroups.map((col) => ({ id: col.id, label: col.label, items: col.children.map((c) => ({ id: c.id, label: c.label, href: c.href })) })) : DEFAULT_FOOTER;
   return (
     <>
       <JsonLd data={organizationJsonLd()} />

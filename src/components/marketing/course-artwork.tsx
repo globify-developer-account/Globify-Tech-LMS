@@ -1,5 +1,6 @@
 import * as React from "react";
 import { CATEGORY_ARTWORK } from "@/config/site";
+import { posterFor, posterImage } from "@/config/course-posters";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,10 +14,35 @@ function hash(seed: string): number {
   return h >>> 0;
 }
 
-export function CourseArtwork({ artworkKey = "ai", seed = "", title, className, imageUrl, alt }: { artworkKey?: string | null; seed?: string; title?: string; className?: string; imageUrl?: string | null; alt?: string | null }) {
+export function CourseArtwork({
+  artworkKey = "ai",
+  seed = "",
+  title,
+  className,
+  imageUrl,
+  alt,
+  sizes = "(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw",
+}: {
+  artworkKey?: string | null;
+  /** The course slug: picks the poster if there is one, and otherwise varies the drawn artwork. */
+  seed?: string;
+  title?: string;
+  className?: string;
+  imageUrl?: string | null;
+  alt?: string | null;
+  /** How wide the artwork is shown, so phones fetch the small poster file. */
+  sizes?: string;
+}) {
   if (imageUrl) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={imageUrl} alt={alt ?? title ?? ""} className={cn("size-full object-cover", className)} loading="lazy" />;
+  }
+  // A course with a Globify poster shows it. Posters are portrait with the title
+  // at the top, so in a wide frame the top is the part worth keeping.
+  const poster = posterFor(seed);
+  if (poster) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img {...posterImage(poster)} sizes={sizes} alt={alt ?? title ?? poster.title} className={cn("size-full object-cover object-top", className)} loading="lazy" decoding="async" />;
   }
   const art = CATEGORY_ARTWORK[artworkKey ?? "ai"] ?? CATEGORY_ARTWORK.ai!;
   const h = hash(seed || title || artworkKey || "globify");
@@ -79,7 +105,7 @@ export function CourseArtwork({ artworkKey = "ai", seed = "", title, className, 
         </g>
       ) : null}
       <rect x="0" y="150" width="400" height="75" fill="#000" fillOpacity="0.18" />
-      <text x="20" y="196" fontFamily="ui-sans-serif, system-ui" fontSize="11" fontWeight="600" letterSpacing="2" fill="#fff" fillOpacity="0.85">
+      <text x="20" y="196" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fontSize="10.5" fontWeight="600" letterSpacing="2.4" fill="#fff" fillOpacity="0.85">
         {art.label.toUpperCase()}
       </text>
     </svg>

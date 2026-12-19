@@ -14,8 +14,9 @@ export interface FooterColumn {
 
 export function SiteFooter({ columns, labels }: { columns: FooterColumn[]; labels: { tagline: string; rights: string; campus: string; privacy: string; terms: string } }) {
   return (
-    <footer className="border-t border-border bg-bg-subtle">
-      <div className="container-x grid gap-12 py-16 md:grid-cols-12">
+    <footer className="relative overflow-hidden border-t border-border bg-bg-subtle">
+      <div className="glow-brand pointer-events-none absolute inset-x-0 bottom-0 h-64 opacity-60" aria-hidden />
+      <div className="container-x relative grid gap-12 py-16 md:grid-cols-12">
         <div className="flex flex-col gap-4 md:col-span-4">
           <Logo />
           <p className="max-w-xs text-body-sm text-fg-muted">{labels.tagline}</p>
@@ -53,7 +54,7 @@ export function SiteFooter({ columns, labels }: { columns: FooterColumn[]; label
           ))}
         </div>
       </div>
-      <div className="border-t border-border">
+      <div className="relative border-t border-border">
         <div className="container-x flex flex-col items-start justify-between gap-3 py-6 text-caption text-fg-subtle sm:flex-row sm:items-center">
           <p>{labels.rights}</p>
           <div className="flex items-center gap-4">

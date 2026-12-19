@@ -3,7 +3,6 @@ import { Clock, Star, Users } from "lucide-react";
 import { cn, formatMoney, formatNumber, toNumber, enumLabel } from "@/lib/utils";
 import { CourseArtwork } from "@/components/marketing/course-artwork";
 import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
 export interface CourseCardProps {
@@ -44,15 +43,14 @@ export function CourseCard({ course, href, progress, className, compact }: Cours
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-bg-muted">
         <CourseArtwork artworkKey={course.category?.artworkKey} seed={course.slug} title={course.title} imageUrl={course.artwork?.url} alt={course.artwork?.alt} className="transition-transform duration-500 group-hover:scale-[1.03]" />
-        <div className="absolute start-3 top-3 flex gap-1.5">
-          <Badge variant="inverse" className="bg-black/55 text-white backdrop-blur">
-            {enumLabel(course.level)}
-          </Badge>
-        </div>
       </div>
       <div className={cn("flex flex-1 flex-col gap-3", compact ? "p-4" : "p-5")}>
         <div className="flex flex-col gap-1">
-          {course.category ? <p className="text-label text-accent">{course.category.name}</p> : null}
+          {/* The level sits here, not on the artwork: a poster carries its own text. */}
+          <div className="flex items-center justify-between gap-3">
+            {course.category ? <p className="text-label truncate text-accent">{course.category.name}</p> : <span />}
+            <span className="text-label shrink-0 text-fg-subtle">{enumLabel(course.level)}</span>
+          </div>
           <h3 className="text-h4 line-clamp-2 text-fg group-hover:text-accent">{course.title}</h3>
           {!compact && course.subtitle ? <p className="text-body-sm line-clamp-2 text-fg-muted">{course.subtitle}</p> : null}
         </div>
@@ -90,7 +88,7 @@ export function CourseCard({ course, href, progress, className, compact }: Cours
             ) : null}
           </div>
           {progress == null && price > 0 ? (
-            <span className="text-sm font-semibold text-fg">
+            <span className="text-[15px] font-bold tracking-tight text-fg">
               {discount != null && discount < price ? (
                 <>
                   <span className="me-1.5 text-caption font-normal text-fg-subtle line-through">{formatMoney(price, course.currency)}</span>
