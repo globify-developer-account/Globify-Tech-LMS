@@ -61,8 +61,8 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
       </p>
       {items.length ? (
         <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((c) => (
-            <CourseCard key={c.id} course={c} />
+          {items.map((c, i) => (
+            <CourseCard key={c.id} course={c} glow glowPhase={(i % 3) / 3} />
           ))}
         </div>
       ) : (

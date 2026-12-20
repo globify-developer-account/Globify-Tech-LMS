@@ -97,7 +97,7 @@ export function SiteHeader({ items, user, labels }: SiteHeaderProps) {
               <Button asChild variant="ghost" className="hidden sm:inline-flex">
                 <Link href="/sign-in">{labels.signIn}</Link>
               </Button>
-              <Button asChild className="hidden sm:inline-flex">
+              <Button asChild glow className="hidden sm:inline-flex">
                 <Link href="/apply">{labels.apply}</Link>
               </Button>
             </>
@@ -136,7 +136,7 @@ export function SiteHeader({ items, user, labels }: SiteHeaderProps) {
               </Button>
             ) : (
               <>
-                <Button asChild size="lg">
+                <Button asChild size="lg" glow>
                   <Link href="/apply">{labels.apply}</Link>
                 </Button>
                 <Button asChild size="lg" variant="secondary">
