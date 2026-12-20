@@ -37,6 +37,12 @@ export async function register() {
     // Class reminders, every minute. Production only: see the note in the ticker.
     const { startTicker } = await import("@/server/jobs/ticker");
     startTicker();
+
+    // One-time: the course the app sign-up offer gives away (see the note in
+    // the file). Not awaited, so it can never hold up or stop a start.
+    if (process.env.NEXT_PHASE !== "phase-production-build") {
+      void import("@/server/setup/app-offer-course").then((m) => m.setUpAppOfferCourse()).catch(() => undefined);
+    }
   }
 
   if (e.OTEL_EXPORTER_OTLP_ENDPOINT) {
