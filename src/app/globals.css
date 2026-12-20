@@ -304,6 +304,12 @@
     border-radius: 999px;
   }
 }
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
 @utility grid-fade {
   background-image:
     linear-gradient(to right, var(--border) 1px, transparent 1px),
@@ -442,6 +448,189 @@
     transform-origin: 50% 0%;
     animation: none;
   }
+}
+
+/* ───────────── Rim light ─────────────
+   Three stacked rings (a soft haze, a bloom and the crisp line) drawn by
+   components/ui/glow-rim.tsx, which sets --glow-arcs on every frame. The rim
+   sits on the edge of whatever positioned element it is placed in. */
+.glow-rim {
+  --glow-ring: max(1px, 0.095em);
+  --glow-blur: 0.072em;
+  --glow-haze: 0.145em;
+  position: absolute;
+  inset: calc(var(--glow-out, 0px) * -1);
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* Cards are large, and blurring or blending something that size on every frame
+   slows a page down. So a card gets the line and, in place of the blurred
+   layers, one wider faint band around it; both are simply laid over the card. */
+.glow-rim[data-size="card"] {
+  --glow-ring: 2px;
+}
+.glow-rim[data-size="card"] > span {
+  mix-blend-mode: normal;
+}
+.glow-rim[data-size="card"] > span[data-layer="bloom"] {
+  filter: none;
+  opacity: 0.35;
+}
+.glow-rim[data-size="card"] > span[data-layer="bloom"] > span {
+  inset: calc(var(--glow-ring) * -1.5);
+  padding: calc(var(--glow-ring) * 4);
+}
+.glow-rim > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  mix-blend-mode: var(--glow-blend);
+}
+.glow-rim > span[data-layer="bloom"] {
+  filter: blur(var(--glow-blur));
+}
+.glow-rim > span[data-layer="haze"] {
+  filter: blur(var(--glow-haze));
+  opacity: 0.45;
+}
+.glow-rim > span > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--glow-ring);
+  background: var(--glow-arcs, none);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.glow-rim > span[data-layer] > span {
+  inset: calc(var(--glow-ring) * -0.25);
+  padding: calc(var(--glow-ring) * 1.5);
+}
+/* The blue button is a dark surface in both themes: white light, added to it. */
+.btn-brand > .glow-rim {
+  --glow-blend: plus-lighter;
+  --glow-core: #ffffff;
+  --glow-a: #4cc3ff;
+  --glow-b: #c77dff;
+}
+
+/* ───────────── Row that moves on its own ─────────────
+   components/marketing/auto-scroll.tsx. While the mouse drags it, links must
+   not start a navigation or a native drag. */
+.auto-rail.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.auto-rail.is-dragging a {
+  pointer-events: none;
+}
+
+/* ───────────── Opening film ─────────────
+   components/brand/intro.tsx. It is in every page but hidden; the script
+   beside it sets data-intro on <html> when it should play.
+   The colours are the film's own first frame, so nothing jumps when it starts. */
+.intro-film {
+  display: none;
+}
+html[data-intro] .intro-film {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: radial-gradient(ellipse 55% 90% at 50% 40%, #201c63 0%, #171346 45%, #0c0a22 100%);
+  /* Should nothing ever end the film, it leaves by itself. */
+  animation: intro-leave 600ms ease 10s forwards;
+}
+html[data-intro="done"] .intro-film {
+  animation: intro-leave 600ms var(--ease-out) forwards;
+}
+.intro-film video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
+}
+/* On very wide screens, filling the width would cut off the logo. */
+@media (min-aspect-ratio: 21/9) {
+  .intro-film video {
+    object-fit: contain;
+  }
+}
+.intro-skip {
+  position: absolute;
+  inset-inline-end: 1.75rem;
+  bottom: 1.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background var(--dur-base) var(--ease-out);
+}
+.intro-skip:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.intro-skip:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+@keyframes intro-leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ───────────── Loading mark ─────────────
+   components/brand/page-loader.tsx: the logo from the end of the film, on a
+   tile in the film's colours, over a lightly dimmed page. It never takes
+   clicks, so the page underneath stays usable. */
+.page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  transition:
+    opacity 220ms var(--ease-out),
+    visibility 0s linear 220ms;
+}
+.page-loader.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.page-loader-tile {
+  width: 168px;
+  aspect-ratio: 336 / 380;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #171449;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 0 60px -10px rgba(87, 33, 217, 0.55),
+    0 30px 60px -24px rgba(5, 6, 15, 0.8);
+}
+.page-loader-tile video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* ───────────── Motion helpers ───────────── */

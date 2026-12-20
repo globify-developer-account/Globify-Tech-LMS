@@ -4,6 +4,7 @@ import { cn, formatMoney, formatNumber, toNumber, enumLabel } from "@/lib/utils"
 import { CourseArtwork } from "@/components/marketing/course-artwork";
 import { Avatar } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
+import { GlowRim } from "@/components/ui/glow-rim";
 
 export interface CourseCardProps {
   course: {
@@ -28,9 +29,13 @@ export interface CourseCardProps {
   ctaLabel?: string;
   className?: string;
   compact?: boolean;
+  /** A rim of light round the card: true keeps it moving, "hover" holds it still until the card is hovered or focused. */
+  glow?: boolean | "hover";
+  /** Where in its loop the rim starts, from 0 to 1, so cards in a row do not move in step. */
+  glowPhase?: number;
 }
 
-export function CourseCard({ course, href, progress, className, compact }: CourseCardProps) {
+export function CourseCard({ course, href, progress, className, compact, glow = false, glowPhase = 0 }: CourseCardProps) {
   const lead = course.instructors?.find((i) => i.isLead)?.instructor ?? course.instructors?.[0]?.instructor;
   const rating = toNumber(course.ratingAvg ?? 0);
   const price = toNumber(course.price ?? 0);
@@ -39,9 +44,10 @@ export function CourseCard({ course, href, progress, className, compact }: Cours
   return (
     <Link
       href={to}
-      className={cn("group surface surface-hover flex flex-col overflow-hidden focus-visible:outline-2 focus-visible:outline-accent", className)}
+      className={cn("group surface surface-hover relative flex flex-col focus-visible:outline-2 focus-visible:outline-accent", className)}
     >
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-bg-muted">
+      {/* The artwork rounds its own top corners, so the card does not clip and the rim's glow can spill past the edge. */}
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-t-[calc(var(--radius-xl)-1px)] bg-bg-muted">
         <CourseArtwork artworkKey={course.category?.artworkKey} seed={course.slug} title={course.title} imageUrl={course.artwork?.url} alt={course.artwork?.alt} className="transition-transform duration-500 group-hover:scale-[1.03]" />
       </div>
       <div className={cn("flex flex-1 flex-col gap-3", compact ? "p-4" : "p-5")}>
@@ -101,6 +107,7 @@ export function CourseCard({ course, href, progress, className, compact }: Cours
           ) : null}
         </div>
       </div>
+      {glow ? <GlowRim size="card" trigger={glow === "hover" ? "hover" : "always"} duration={7} phase={glowPhase} /> : null}
     </Link>
   );
 }

@@ -3,6 +3,8 @@ import { Geist, Geist_Mono, Noto_Naskh_Arabic } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { Providers } from "@/components/providers";
+import { Intro } from "@/components/brand/intro";
+import { PageLoader } from "@/components/brand/page-loader";
 import { directionFor } from "@/i18n/config";
 import { site } from "@/config/site";
 import "./globals.css";
@@ -41,9 +43,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-bg text-fg">
+        {/* First in the page, so its script runs before anything else is painted. */}
+        <Intro />
         <NextIntlClientProvider>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
+        <PageLoader />
       </body>
     </html>
   );

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GlowRim } from "@/components/ui/glow-rim";
 import { cn } from "@/lib/utils";
 import { posterImage } from "@/config/course-posters";
+import { AutoScroll, AutoScrollToggle, AutoScrollTrack } from "../auto-scroll";
 
 export interface HeroData {
   eyebrow?: string;
@@ -53,14 +55,14 @@ export function HeroSection({ data, stats, posters = [] }: { data: HeroData; sta
           {data.subheadline ? <p className="max-w-xl text-body-lg text-fg-muted md:text-xl md:leading-relaxed">{data.subheadline}</p> : null}
           <div className="flex flex-wrap items-center gap-3">
             {data.primaryCta ? (
-              <Button asChild size="lg">
+              <Button asChild size="lg" glow>
                 <Link href={data.primaryCta.href}>
                   {data.primaryCta.label} <ArrowRight className="rtl:rotate-180" />
                 </Link>
               </Button>
             ) : null}
             {data.secondaryCta ? (
-              <Button asChild size="lg" variant="secondary">
+              <Button asChild size="lg" variant="secondary" glow="hover">
                 <Link href={data.secondaryCta.href}>
                   <PlayCircle /> {data.secondaryCta.label}
                 </Link>
@@ -138,40 +140,56 @@ function HeroBoard({ posters, mediaUrl }: { posters: HeroPosterItem[]; mediaUrl?
   );
 }
 
-/** Every course poster in one row that scrolls sideways, numbered as the institute numbers them. */
+/**
+ * Every course poster in one row, numbered as the institute numbers them. The row drifts
+ * sideways on its own and joins end to start; it still scrolls, swipes and drags by hand.
+ */
 function PosterRail({ posters }: { posters: HeroPosterItem[] }) {
   return (
-    <div className="relative mt-16 md:mt-24">
-      <div className="container-x flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-3">
-          <p className="eyebrow">{posters.length} courses</p>
-          <h2 className="text-h2 text-fg">Pick the skill you want to earn from.</h2>
+    <AutoScroll>
+      <div className="relative mt-16 md:mt-24">
+        <div className="container-x flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col gap-3">
+            <p className="eyebrow">{posters.length} courses</p>
+            <h2 className="text-h2 text-fg">Pick the skill you want to earn from.</h2>
+          </div>
+          <div className="flex items-center gap-2">
+            <AutoScrollToggle pauseLabel="Pause the moving courses" playLabel="Play the moving courses" />
+            <Button asChild variant="secondary" glow="hover">
+              <Link href="/courses">
+                All courses <ArrowUpRight className="rtl:-scale-x-100" />
+              </Link>
+            </Button>
+          </div>
         </div>
-        <Button asChild variant="secondary">
-          <Link href="/courses">
-            All courses <ArrowUpRight className="rtl:-scale-x-100" />
-          </Link>
-        </Button>
+        {/* Room above and below the row, so the light round each poster is not cut off. */}
+        <AutoScrollTrack
+          className="mt-5 scroll-px-(--rail-pad) ps-(--rail-pad) pt-3 pb-5 [--rail-pad:1rem] sm:[--rail-pad:1.5rem] lg:[--rail-pad:max(2rem,calc((100vw-var(--container))/2+2rem))]"
+          listClassName="gap-4 pe-4"
+        >
+          {posters.map((p, i) => (
+            <li key={p.slug} className="w-[60vw] max-w-[248px] shrink-0 snap-start">
+              <Link href={p.href} className="group flex flex-col gap-3 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+                <div className="relative rounded-2xl">
+                  <div className="overflow-hidden rounded-2xl border border-border transition-[border-color,box-shadow] duration-200 group-hover:border-border-strong group-hover:shadow-[var(--shadow-card-hover)]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img {...posterImage(p)} sizes="248px" alt="" loading="lazy" decoding="async" draggable={false} className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                  </div>
+                  {/* Each poster starts a little later than the one before, so the light passes down the row. */}
+                  <GlowRim size="card" duration={7} phase={(i % 5) / 5} />
+                </div>
+                <div className="flex flex-col gap-1.5 px-1">
+                  <span className="text-label text-fg-subtle">
+                    Course {String(i + 1).padStart(2, "0")} / {posters.length}
+                  </span>
+                  <span className="text-[15px] leading-snug font-semibold tracking-tight text-fg transition-colors group-hover:text-accent">{p.title}</span>
+                  <span className="text-caption text-fg-muted">{p.duration}</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </AutoScrollTrack>
       </div>
-      <ul className="scrollbar-thin mt-8 flex snap-x snap-proximity gap-4 overflow-x-auto scroll-px-(--rail-pad) px-(--rail-pad) pb-5 [--rail-pad:1rem] sm:[--rail-pad:1.5rem] lg:[--rail-pad:max(2rem,calc((100vw-var(--container))/2+2rem))]">
-        {posters.map((p, i) => (
-          <li key={p.slug} className="w-[60vw] max-w-[248px] shrink-0 snap-start">
-            <Link href={p.href} className="group flex flex-col gap-3 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
-              <div className="overflow-hidden rounded-2xl border border-border transition-[border-color,box-shadow] duration-200 group-hover:border-border-strong group-hover:shadow-[var(--shadow-card-hover)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...posterImage(p)} sizes="248px" alt="" loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-              </div>
-              <div className="flex flex-col gap-1.5 px-1">
-                <span className="text-label text-fg-subtle">
-                  Course {String(i + 1).padStart(2, "0")} / {posters.length}
-                </span>
-                <span className="text-[15px] leading-snug font-semibold tracking-tight text-fg transition-colors group-hover:text-accent">{p.title}</span>
-                <span className="text-caption text-fg-muted">{p.duration}</span>
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    </AutoScroll>
   );
 }

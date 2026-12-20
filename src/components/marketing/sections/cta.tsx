@@ -28,13 +28,13 @@ export function CtaSection({ data }: { data: CtaData }) {
             <h2 className="text-h1 text-fg md:text-[clamp(2.5rem,5vw,4rem)]">{data.title}</h2>
             {data.subtitle ? <p className="max-w-xl text-body-lg text-fg-muted">{data.subtitle}</p> : null}
             <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg">
+              <Button asChild size="lg" glow>
                 <Link href={data.primaryCta.href}>
                   {data.primaryCta.label} <ArrowRight className="rtl:rotate-180" />
                 </Link>
               </Button>
               {data.secondaryCta ? (
-                <Button asChild size="lg" variant="secondary">
+                <Button asChild size="lg" variant="secondary" glow="hover">
                   <Link href={data.secondaryCta.href}>
                     <MessageCircle /> {data.secondaryCta.label}
                   </Link>

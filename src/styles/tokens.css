@@ -97,6 +97,13 @@
   --btn-light-fg: #f3f5fb;
   --btn-light-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.4);
 
+  /* Rim light (components/ui/glow-rim.tsx). On a light surface the lights are
+     painted as ink; on a dark one they are added to it, like real light. */
+  --glow-blend: normal;
+  --glow-core: #1859e3;
+  --glow-a: #0e8fe0;
+  --glow-b: #8e2ae0;
+
   /* Motion */
   --dur-fast: 120ms;
   --dur-base: 200ms;
@@ -184,4 +191,9 @@
   --btn-light-bg: linear-gradient(180deg, #ffffff, #e3e8f4);
   --btn-light-fg: #090e2b;
   --btn-light-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.5);
+
+  --glow-blend: plus-lighter;
+  --glow-core: #ffffff;
+  --glow-a: #2f6bff;
+  --glow-b: #b04dff;
 }

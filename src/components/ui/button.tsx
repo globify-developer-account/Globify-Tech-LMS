@@ -3,6 +3,7 @@ import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { GlowRim } from "./glow-rim";
 
 // Every button is a pill. The filled ones (brand, glass, light) carry depth:
 // a top highlight, an inner ring and a soft drop shadow, defined in globals.css.
@@ -36,28 +37,36 @@ const buttonVariants = cva(
 export interface ButtonProps extends React.ComponentProps<"button">, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   loading?: boolean;
+  /** A rim of light round the button: true keeps it moving, "hover" holds it still until the button is hovered or focused. */
+  glow?: boolean | "hover";
 }
 
-function Button({ className, variant, size, asChild = false, loading = false, children, disabled, ...props }: ButtonProps) {
+function Button({ className, variant, size, asChild = false, loading = false, glow = false, children, disabled, ...props }: ButtonProps) {
+  // The rim is placed inside the button, so the button has to be a positioned box.
+  const classes = cn(glow && "relative", buttonVariants({ variant, size, className }));
+  const rim = glow ? <GlowRim trigger={glow === "hover" ? "hover" : "always"} /> : null;
   // Slot forwards props onto the single child it is given, so it must receive
   // exactly one element: no spinner, and no `disabled` (invalid on an anchor).
   if (asChild) {
+    // The rim has to end up inside the link, after its label, so it is added to the child's own children.
+    const child = rim && React.isValidElement<{ children?: React.ReactNode }>(children) ? React.cloneElement(children, undefined, children.props.children, rim) : children;
     return (
-      <Slot.Root data-slot="button" className={cn(buttonVariants({ variant, size, className }))} aria-disabled={disabled || undefined} {...props}>
-        {children}
+      <Slot.Root data-slot="button" className={classes} aria-disabled={disabled || undefined} {...props}>
+        {child}
       </Slot.Root>
     );
   }
   return (
     <button
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={classes}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
     >
       {loading ? <Loader2 className="animate-spin" aria-hidden /> : null}
       {children}
+      {rim}
     </button>
   );
 }
