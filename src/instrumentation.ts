@@ -38,10 +38,10 @@ export async function register() {
     const { startTicker } = await import("@/server/jobs/ticker");
     startTicker();
 
-    // One-time: the course the app sign-up offer gives away (see the note in
-    // the file). Not awaited, so it can never hold up or stop a start.
+    // One-time: switch the app sign-up offer on (see the note in the file).
+    // Not awaited, so it can never hold up or stop a start.
     if (process.env.NEXT_PHASE !== "phase-production-build") {
-      void import("@/server/setup/app-offer-course").then((m) => m.setUpAppOfferCourse()).catch(() => undefined);
+      void import("@/server/setup/app-offer-on").then((m) => m.setUpAppOfferOn()).catch(() => undefined);
     }
   }
 

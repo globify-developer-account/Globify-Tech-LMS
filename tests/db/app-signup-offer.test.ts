@@ -149,4 +149,42 @@ suite("app sign-up offer on a real database", () => {
     expect(await offers.grantAppSignupOffer(userId)).toBeNull();
     expect(await db().enrollment.count({ where: { studentId } })).toBe(0);
   });
+
+  // The one-time switch-on that runs when the server starts (src/server/setup/app-offer-on.ts).
+  it("the one-time switch-on saves the switch and the course, and stays out of the way afterwards", async () => {
+    const switchOn = await import("@/server/setup/app-offer-on");
+    const both = ["offers.appSignupEnabled", "offers.appSignupCourseSlug"];
+    await db().setting.deleteMany({ where: { key: { in: both } } });
+    const mine = { marker: uniq("switch-on-test"), courseSlug: slug };
+
+    expect(await switchOn.switchAppOfferOn(mine)).toBe("switched-on");
+    const rows = await db().setting.findMany({ where: { key: { in: both } }, orderBy: { key: "asc" } });
+    expect(rows.map((r) => [r.key, r.value, r.group])).toEqual([
+      ["offers.appSignupCourseSlug", slug, "offers"],
+      ["offers.appSignupEnabled", true, "offers"],
+    ]);
+    const state = await offers.appSignupOfferState();
+    expect(state.live).toBe(true);
+    if (state.live) expect(state.offer.course.id).toBe(courseId);
+    expect(await db().auditLog.count({ where: { entityType: "Setup", entityId: mine.marker } })).toBe(1);
+
+    // An admin switches the offer off later: a restart must not switch it back on.
+    await set("offers.appSignupEnabled", false);
+    expect(await switchOn.switchAppOfferOn(mine)).toBe("done-before");
+    expect(await offers.appSignupOfferState()).toEqual({ live: false, reason: "switched-off" });
+  });
+
+  it("the one-time switch-on leaves another course an admin picked alone, and waits for a published course", async () => {
+    const switchOn = await import("@/server/setup/app-offer-on");
+    const value = async (key: string) => (await db().setting.findUniqueOrThrow({ where: { key } })).value;
+    await set("offers.appSignupEnabled", false);
+    await set("offers.appSignupCourseSlug", "some-other-course");
+    expect(await switchOn.switchAppOfferOn({ marker: uniq("switch-on-test"), courseSlug: slug })).toBe("in-the-way");
+    expect(await value("offers.appSignupCourseSlug")).toBe("some-other-course");
+    expect(await value("offers.appSignupEnabled")).toBe(false);
+
+    await set("offers.appSignupCourseSlug", "");
+    expect(await switchOn.switchAppOfferOn({ marker: uniq("switch-on-test"), courseSlug: uniq("no-such-course") })).toBe("in-the-way");
+    expect(await value("offers.appSignupEnabled")).toBe(false);
+  });
 });
