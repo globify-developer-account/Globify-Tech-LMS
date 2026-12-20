@@ -91,7 +91,8 @@ Rules:
 
 ## 4. Authentication architecture
 
-- Auth.js v5 with a Credentials provider (email + password, bcrypt cost 12) and OAuth-ready configuration (Google can be enabled with env vars).
+- Auth.js v5 with a Credentials provider (email + password, bcrypt cost 12) and OAuth-ready configuration (Google and Facebook are enabled by setting their env vars).
+- A first Google or Facebook sign-in creates a student account. When the address already has an account, only Google may join it, and only if Google is the authority for the address (Gmail or Workspace) and the account's address was confirmed before or the account has no way to sign in yet (`src/server/auth/oauth.ts`). Provider tokens are not stored.
 - Sessions are JWTs (HTTP-only, `SameSite=Lax`, `Secure` in production) containing `userId`, `roles[]` and a `permissionsVersion`. Permissions are resolved server-side from the DB on each privileged request, never trusted from the token.
 - Email verification and password reset use single-use hashed tokens with expiry (`VerificationToken`).
 - Rate limiting on sign-in, sign-up, password reset, apply, contact and AI endpoints (Redis sliding window; in-memory fallback in dev).

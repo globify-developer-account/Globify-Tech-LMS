@@ -108,7 +108,13 @@
     "accountSuspended": "This account is suspended. Contact support for help.",
     "termsNotice": "By continuing you agree to our Terms and Privacy Policy.",
     "passwordHint": "At least 10 characters with a mix of letters and numbers.",
-    "sessionExpired": "Your session expired. Please sign in again."
+    "sessionExpired": "Your session expired. Please sign in again.",
+    "continueWith": "Continue with {provider}",
+    "orDivider": "or",
+    "oauthAccountNotLinked": "An account with this email already exists. Sign in the way you did before, or use \"Forgot password?\" to set a password.",
+    "oauthNoEmail": "We couldn't get a confirmed email address from that account. Allow email access when asked, or create an account with your email.",
+    "oauthDenied": "This account can't sign in right now. Contact support for help.",
+    "oauthFailed": "Sign-in didn't finish. Please try again."
   },
   "home": {
     "eyebrow": "AI-powered education",

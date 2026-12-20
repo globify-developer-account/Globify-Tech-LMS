@@ -14,6 +14,27 @@ if (process.argv.includes("build")) {
 
 const isProd = process.env.NODE_ENV === "production";
 
+// Google and Facebook send people back to the site's main address (AUTH_URL), and the
+// cookies that carry a sign-in across that round trip stay on the host it started from.
+// A sign-in begun on www. would come back without them and fail, so the sign-in and
+// sign-up pages on www. move to the main address first.
+// A missing or malformed address means no redirect, never a failed build.
+function wwwAuthRedirects() {
+  let appUrl;
+  try {
+    appUrl = new URL(process.env.NEXT_PUBLIC_APP_URL ?? "");
+  } catch {
+    return [];
+  }
+  if (!appUrl.hostname.includes(".") || appUrl.hostname.startsWith("www.")) return [];
+  return ["/sign-in", "/sign-up"].map((source) => ({
+    source,
+    has: [{ type: "host", value: `www\\.${appUrl.hostname.replaceAll(".", "\\.")}` }],
+    destination: `${appUrl.origin}${source}`,
+    permanent: false,
+  }));
+}
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -60,6 +81,7 @@ const nextConfig = {
       { source: "/student", destination: "/student/dashboard", permanent: false },
       { source: "/instructor", destination: "/instructor/dashboard", permanent: false },
       { source: "/admin", destination: "/admin/dashboard", permanent: false },
+      ...wwwAuthRedirects(),
     ];
   },
 };
