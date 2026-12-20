@@ -13,8 +13,9 @@ import { log } from "@/server/log";
 
 async function nextCertificateNumber(tx: Prisma.TransactionClient): Promise<string> {
   const prefix = `${await getSetting("certificates.prefix")}-${new Date().getFullYear()}-`;
-  const last = await tx.certificate.findFirst({ where: { certificateNumber: { startsWith: prefix } }, orderBy: { certificateNumber: "desc" }, select: { certificateNumber: true } });
-  const n = last ? Number(last.certificateNumber.slice(prefix.length)) + 1 : 1;
+  // By value, not by sorting text: numbers of different widths (0012 next to 000013) don't sort as strings.
+  const rows = await tx.certificate.findMany({ where: { certificateNumber: { startsWith: prefix } }, select: { certificateNumber: true } });
+  const n = rows.reduce((max, r) => Math.max(max, Number(r.certificateNumber.slice(prefix.length)) || 0), 0) + 1;
   return `${prefix}${String(n).padStart(6, "0")}`;
 }
 

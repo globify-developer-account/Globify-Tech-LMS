@@ -1,6 +1,7 @@
 import { handle, jsonOk } from "@/lib/api/respond";
 import { getPublicCourseBySlug } from "@/server/services/courses";
 import { AppError } from "@/server/errors";
+import { posterFiles } from "@/config/course-posters";
 import { toNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export const GET = handle(async (_req: Request, ctx: { params: Promise<{ slug: s
     ratingCount: c.ratingCount,
     studentCount: c.studentCount,
     artwork: c.artwork?.url ?? null,
+    poster: posterFiles(c.slug),
     artworkKey: c.category?.artworkKey ?? null,
     promoVideo: c.promoVideo?.url ?? null,
     category: c.category ? { id: c.category.id, slug: c.category.slug, name: c.category.name } : null,

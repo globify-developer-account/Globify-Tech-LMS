@@ -10,11 +10,18 @@ import { changeStage } from "./crm";
 import { normalizePhone } from "@/server/providers/whatsapp";
 import type { ApplicationStatus } from "@prisma/client";
 
-async function nextApplicationNumber(tx: Prisma.TransactionClient): Promise<string> {
+/**
+ * APP-YYYY-NNNNN, sequential per year. The highest number is found by value,
+ * not by sorting text: sorted as text, a 4-digit "APP-2026-0002" ranks above
+ * "APP-2026-00003", which handed out 00003 again and made every application
+ * after it fail with a unique-constraint conflict. Same fix as student and
+ * invoice numbers.
+ */
+export async function nextApplicationNumber(tx: Pick<Prisma.TransactionClient, "application">): Promise<string> {
   const prefix = `APP-${new Date().getFullYear()}-`;
-  const last = await tx.application.findFirst({ where: { number: { startsWith: prefix } }, orderBy: { number: "desc" }, select: { number: true } });
-  const n = last ? Number(last.number.slice(prefix.length)) + 1 : 1;
-  return `${prefix}${String(n).padStart(5, "0")}`;
+  const rows = await tx.application.findMany({ where: { number: { startsWith: prefix } }, select: { number: true } });
+  const max = rows.reduce((m, r) => Math.max(m, Number(r.number.slice(prefix.length)) || 0), 0);
+  return `${prefix}${String(max + 1).padStart(5, "0")}`;
 }
 
 /** Submit (or save as draft) an application. Works for signed-in users and guests. */

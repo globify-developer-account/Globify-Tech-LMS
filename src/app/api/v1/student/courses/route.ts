@@ -2,6 +2,7 @@ import { handle, jsonOk } from "@/lib/api/respond";
 import { requireApiUser } from "@/server/api/principal";
 import { prisma } from "@/server/db/prisma";
 import { AppError } from "@/server/errors";
+import { posterFiles } from "@/config/course-posters";
 import { toNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export const GET = handle(async (req) => {
       enrollmentId: e.id,
       status: e.status,
       startedAt: e.startedAt,
-      course: { id: e.course.id, slug: e.course.slug, title: e.course.title, artwork: e.course.artwork?.url ?? null, artworkKey: e.course.category?.artworkKey ?? null },
+      course: { id: e.course.id, slug: e.course.slug, title: e.course.title, artwork: e.course.artwork?.url ?? null, poster: posterFiles(e.course.slug), artworkKey: e.course.category?.artworkKey ?? null },
       progress: { percent: Math.round(toNumber(e.progress?.percent ?? 0)), lessonsCompleted: e.progress?.lessonsCompleted ?? 0, lessonsTotal: e.progress?.lessonsTotal ?? 0, lastActivityAt: e.progress?.lastActivityAt ?? null, lastLessonId: e.progress?.lastLessonId ?? null },
       batch: e.batch,
       certificate: e.certificate,

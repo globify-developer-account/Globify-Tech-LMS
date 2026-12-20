@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, ArrowRight } from "lucide-react";
-import { prisma } from "@/server/db/prisma";
-import { COURSE_CARD_SELECT } from "@/server/services/courses";
+import { getPublishedProgramBySlug } from "@/server/services/cms";
 import { PageHero } from "@/components/marketing/page-hero";
 import { CourseCard } from "@/components/lms/course-card";
 import { Button } from "@/components/ui/button";
@@ -13,22 +12,18 @@ import { formatMoney, toNumber } from "@/lib/utils";
 
 export const revalidate = 300;
 
-async function getProgram(slug: string) {
-  return prisma.program.findFirst({ where: { slug, status: "PUBLISHED", deletedAt: null }, include: { artwork: true, courses: { orderBy: { order: "asc" }, include: { course: { select: COURSE_CARD_SELECT } } } } });
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const p = await getProgram(slug);
+  const p = await getPublishedProgramBySlug(slug);
   if (!p) return {};
   return buildMetadata({ title: p.seoTitle ?? p.title, description: p.seoDescription ?? p.subtitle, path: `/programs/${slug}`, image: p.artwork?.url });
 }
 
 export default async function ProgramPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const p = await getProgram(slug);
+  const p = await getPublishedProgramBySlug(slug);
   if (!p) notFound();
-  const courses = p.courses.map((c) => c.course).filter((c) => c.status === "PUBLISHED");
+  const courses = p.courses;
   return (
     <>
       <PageHero eyebrow="Program" title={p.title} description={p.subtitle} crumbs={[{ label: "Programs", href: "/programs" }, { label: p.title }]}>

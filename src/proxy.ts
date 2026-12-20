@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { SURFACE_ROLES, type RoleKey } from "@/lib/rbac/permissions";
 import { isSecureRequest } from "@/lib/auth-cookie";
+import { sameSitePath } from "@/lib/same-site-path";
 
 /**
  * Edge-level gate. Coarse checks only (is there a session? does a role match the
@@ -41,7 +42,7 @@ export default async function proxy(request: NextRequest) {
   // Signed-in users skip auth pages.
   if (token && AUTH_PAGES.some((p) => pathname === p)) {
     const next = request.nextUrl.searchParams.get("next");
-    return NextResponse.redirect(new URL(next && next.startsWith("/") ? next : homeFor(roles), request.url));
+    return NextResponse.redirect(new URL(sameSitePath(next) ?? homeFor(roles), request.url));
   }
 
   const gate = SURFACES.find((s) => pathname === s.prefix || pathname.startsWith(`${s.prefix}/`));

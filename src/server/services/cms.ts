@@ -4,6 +4,7 @@ import { prisma, type Prisma } from "@/server/db/prisma";
 import { AppError } from "@/server/errors";
 import { sanitizeRichText, readingMinutes, stripHtml } from "@/lib/sanitize";
 import { slugify } from "@/lib/utils";
+import { COURSE_CARD_SELECT } from "./courses";
 import { sectionDataSchemas } from "@/lib/validation/cms";
 import type { BlogPostInput, PageInput } from "@/lib/validation/cms";
 import type { ContentStatus, PageSectionType } from "@prisma/client";
@@ -242,7 +243,14 @@ export const getFeaturedStories = unstable_cache(async (limit = 3) => prisma.suc
 
 export const getPublicInstructors = unstable_cache(async (limit = 8, featuredOnly = false) => prisma.instructorProfile.findMany({ where: { isPublic: true, ...(featuredOnly ? { isFeatured: true } : {}) }, orderBy: [{ isFeatured: "desc" }, { createdAt: "asc" }], take: limit, include: { user: { select: { name: true, avatar: { select: { url: true } } } }, courses: { include: { course: { select: { slug: true, title: true, status: true } } } } } }), ["instructors"], { tags: ["content", "courses"], revalidate: 600 });
 
-export const getPublishedPrograms = unstable_cache(async (limit = 6) => prisma.program.findMany({ where: { status: "PUBLISHED", deletedAt: null }, orderBy: [{ featured: "desc" }, { publishedAt: "desc" }], take: limit, include: { artwork: { select: { url: true } }, courses: { orderBy: { order: "asc" }, include: { course: { select: { slug: true, title: true, category: { select: { artworkKey: true } } } } } } } }), ["programs"], { tags: ["courses"], revalidate: 600 });
+export const getPublishedPrograms = unstable_cache(async (limit = 6) => prisma.program.findMany({ where: { status: "PUBLISHED", deletedAt: null }, orderBy: [{ featured: "desc" }, { publishedAt: "desc" }], take: limit, include: { artwork: { select: { url: true } }, courses: { where: { course: { status: "PUBLISHED", deletedAt: null } }, orderBy: { order: "asc" }, include: { course: { select: { slug: true, title: true, category: { select: { artworkKey: true } } } } } } } }), ["programs"], { tags: ["courses"], revalidate: 600 });
+
+/** One published program with its published courses in order, for its page and the mobile API. */
+export async function getPublishedProgramBySlug(slug: string) {
+  const program = await prisma.program.findFirst({ where: { slug, status: "PUBLISHED", deletedAt: null }, include: { artwork: true, courses: { orderBy: { order: "asc" }, include: { course: { select: { ...COURSE_CARD_SELECT, deletedAt: true } } } } } });
+  if (!program) return null;
+  return { ...program, courses: program.courses.map((c) => c.course).filter((c) => c.status === "PUBLISHED" && !c.deletedAt) };
+}
 
 export const getPublishedPaths = unstable_cache(async (limit = 6) => prisma.learningPath.findMany({ where: { status: "PUBLISHED" }, orderBy: [{ featured: "desc" }, { createdAt: "asc" }], take: limit, include: { steps: { orderBy: { order: "asc" }, include: { course: { select: { slug: true, title: true } } } } } }), ["paths"], { tags: ["courses"], revalidate: 600 });
 

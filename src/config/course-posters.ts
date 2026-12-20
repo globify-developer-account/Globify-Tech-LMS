@@ -41,6 +41,12 @@ export function posterFor(slug: string | null | undefined): CoursePoster | undef
   return slug ? BY_SLUG.get(slug) : undefined;
 }
 
+/** The poster files of a course for the mobile API, as site paths, or null when it has no poster. */
+export function posterFiles(slug: string | null | undefined): { small: string; large: string } | null {
+  const poster = posterFor(slug);
+  return poster ? { small: `/courses/${poster.slug}-sm.webp`, large: `/courses/${poster.slug}.webp` } : null;
+}
+
 /** Attributes for an <img> showing a poster: the small file on phones, the large one elsewhere. */
 export function posterImage(poster: { slug: string }): { src: string; srcSet: string; width: number; height: number } {
   return { src: `/courses/${poster.slug}.webp`, srcSet: `/courses/${poster.slug}-sm.webp 540w, /courses/${poster.slug}.webp 1080w`, width: 1080, height: 1350 };

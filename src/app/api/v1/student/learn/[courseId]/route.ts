@@ -5,6 +5,7 @@ import { AppError } from "@/server/errors";
 import { orderedLessons } from "@/server/services/courses";
 import { nextLessonFor } from "@/server/services/progress";
 import { evaluateEnrollment } from "@/server/services/completion";
+import { posterFiles } from "@/config/course-posters";
 import { toNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,7 @@ export const GET = handle(async (req: Request, ctx: { params: Promise<{ courseId
       slug: enrollment.course.slug,
       title: enrollment.course.title,
       artwork: enrollment.course.artwork?.url ?? null,
+      poster: posterFiles(enrollment.course.slug),
       artworkKey: enrollment.course.category?.artworkKey ?? null,
       instructor: enrollment.course.instructors[0]
         ? { name: enrollment.course.instructors[0].instructor.user.name, avatar: enrollment.course.instructors[0].instructor.user.avatar?.url ?? null }
