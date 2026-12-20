@@ -13,6 +13,8 @@ export interface EnrollInput {
   batchId?: string | null;
   source?: EnrollmentSource;
   isTestData?: boolean;
+  /** False for a course given away (the app sign-up offer): the referring friend is rewarded when this student first pays for one. */
+  referralReward?: boolean;
 }
 
 /** Idempotent: re-enrolling an existing student returns the existing row. */
@@ -70,6 +72,7 @@ export async function enrollStudent(input: EnrollInput) {
 
 /** A referral reward must never block the enrolment itself. */
 async function rewardReferral(input: EnrollInput, enrollmentId: string) {
+  if (input.referralReward === false) return;
   await rewardReferralOnEnrollment({ studentId: input.studentId, courseId: input.courseId, enrollmentId }).catch((error: Error) =>
     log.warn("referral reward failed", { enrollmentId, error: error.message }),
   );

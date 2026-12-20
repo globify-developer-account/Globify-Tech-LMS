@@ -8,6 +8,7 @@ import { audit } from "@/server/audit";
 import { passwordProblem } from "@/server/auth/password";
 import { AppError } from "@/server/errors";
 import { applyReferralAtSignup, findReferrer } from "@/server/services/referrals";
+import { grantAppSignupOfferSafely } from "@/server/services/app-signup-offer";
 
 export const dynamic = "force-dynamic";
 
@@ -50,5 +51,7 @@ export const POST = handle(async (req) => {
     console.error(JSON.stringify({ level: "error", msg: "signup verification email failed", err: (error as Error)?.message }));
   }
   await audit({ actorId: user.id, actorRoles: ["STUDENT"], action: "auth.signup", entityType: "User", entityId: user.id });
+  // Only the app signs up here, so this is "signed up in the app": the free course, while that offer runs.
+  await grantAppSignupOfferSafely(user.id);
   return jsonOk(await issueMobileToken(user.id));
 });

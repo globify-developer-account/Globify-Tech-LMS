@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { pushProvider } from "@/server/providers/push";
 import { googleMeetClient, googleMeetConnection } from "@/server/providers/live-class/google-meet";
 import { disconnectGoogleMeetAction } from "@/server/actions/integrations";
+import { appSignupOfferState, type AppSignupOfferState } from "@/server/services/app-signup-offer";
+import { formatDate } from "@/lib/utils";
 import { SettingsForm, CampusManager } from "./settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -28,7 +30,25 @@ const GROUPS: Record<string, { label: string; description: string }> = {
   ai: { label: "Globify AI", description: "Switch AI features on or off without a deploy." },
   features: { label: "Feature flags", description: "Turn public features on or off." },
   referrals: { label: "Referrals", description: "Refer a friend: the friend gets a one-time discount at sign-up, the referrer gets one when the friend enrols. Percentages apply to the course fee." },
+  offers: { label: "App sign-up offer", description: "Everyone who creates their account in the mobile app gets one course free, in its next open batch that has room. Publish the course and its batch first, enter the course's slug (the last part of its page address), then switch the offer on." },
 };
+
+/** What the offer is doing right now, in words, so a wrong slug or date is noticed here and not by students. */
+function offerStatus(state: AppSignupOfferState): string {
+  if (state.live) {
+    const { course, batch } = state.offer;
+    return batch
+      ? `Running now: new app sign-ups get "${course.title}" in batch ${batch.name}, starting ${formatDate(batch.startDate)} (${batch.seatsLeft} seat${batch.seatsLeft === 1 ? "" : "s"} left).`
+      : `Running now: new app sign-ups get "${course.title}". No open batch has room, so they are enrolled without a batch until you place them.`;
+  }
+  return {
+    "switched-off": "Not running: the offer is switched off.",
+    "no-course": "Not running: enter the course slug.",
+    "bad-end-date": "Not running: the last day must be written like 2027-01-31.",
+    ended: "Not running: the last day has passed.",
+    "course-not-published": "Not running: no published course has that slug.",
+  }[state.reason];
+}
 
 const GOOGLE_MEET_RESULT: Record<string, { tone: "success" | "warning"; text: string }> = {
   connected: { tone: "success", text: "Google Meet is connected. New live classes set to Google Meet get a Meet link automatically." },
@@ -41,10 +61,11 @@ const GOOGLE_MEET_RESULT: Record<string, { tone: "success" | "warning"; text: st
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ googleMeet?: string }> }) {
   await requirePermission("settings.manage");
   const meetResult = GOOGLE_MEET_RESULT[(await searchParams).googleMeet ?? ""];
-  const [settings, campuses, meet] = await Promise.all([
+  const [settings, campuses, meet, offer] = await Promise.all([
     getSettings(),
     prisma.campus.findMany({ orderBy: { name: "asc" }, include: { classrooms: { orderBy: { name: "asc" } }, _count: { select: { students: true, batches: true } } } }),
     googleMeetConnection(),
+    appSignupOfferState(),
   ]);
   const e = env();
   const integrations = [
@@ -60,7 +81,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     { name: "Globify AI", ok: isAiConfigured(), detail: e.AI_PROVIDER },
     { name: "Background jobs", ok: !!e.REDIS_URL, detail: e.REDIS_URL ? "Redis + BullMQ" : "inline (no Redis)" },
   ];
-  const grouped = Object.entries(GROUPS).map(([group, meta]) => ({ group, ...meta, keys: (Object.keys(SETTING_DEFAULTS) as Array<keyof typeof SETTING_DEFAULTS>).filter((k) => k.startsWith(`${group}.`)).map((k) => ({ key: k, value: settings[k], kind: typeof SETTING_DEFAULTS[k] as "string" | "number" | "boolean" })) })).filter((g) => g.keys.length);
+  const grouped = Object.entries(GROUPS).map(([group, meta]) => ({ group, ...meta, description: group === "offers" ? `${meta.description} ${offerStatus(offer)}` : meta.description, keys: (Object.keys(SETTING_DEFAULTS) as Array<keyof typeof SETTING_DEFAULTS>).filter((k) => k.startsWith(`${group}.`)).map((k) => ({ key: k, value: settings[k], kind: typeof SETTING_DEFAULTS[k] as "string" | "number" | "boolean" })) })).filter((g) => g.keys.length);
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="Settings" description="Platform configuration. Secrets and provider keys live in the server environment and are never shown here." />

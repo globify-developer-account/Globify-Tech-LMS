@@ -41,6 +41,11 @@ const LABELS: Record<string, string> = {
   "features.applyOnline": "Online applications",
   "features.jobsBoard": "Jobs & internships board",
   "features.portfolio": "Student portfolios",
+  "offers.appSignupEnabled": "Give a free course to everyone who signs up in the app",
+  "offers.appSignupCourseSlug": "Course slug (for example ai-chatbot-course)",
+  "offers.appSignupHeadline": "Headline shown in the app",
+  "offers.appSignupDetails": "More about the offer (optional)",
+  "offers.appSignupEndsOn": "Last day, like 2027-01-31 (empty: no end)",
 };
 
 export function SettingsForm({ groups }: { groups: Group[] }) {

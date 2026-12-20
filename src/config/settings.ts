@@ -34,6 +34,12 @@ export const SETTING_DEFAULTS = {
   "referrals.referrerDiscountPercent": 10,
   "referrals.couponValidDays": 90,
   "referrals.paidCoursesOnly": true,
+  // The app sign-up offer (src/server/services/app-signup-offer.ts).
+  "offers.appSignupEnabled": false,
+  "offers.appSignupCourseSlug": "",
+  "offers.appSignupHeadline": "Sign up in the app and get this course free",
+  "offers.appSignupDetails": "",
+  "offers.appSignupEndsOn": "",
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

@@ -36,6 +36,7 @@ Cursor-based: `?cursor=<id>&limit=20`. Responses include `meta.nextCursor`.
 | GET | `/api/v1/about` | public | the CMS page `about` (HERO, TEXT, STATS, FEATURES, TIMELINE, INSTRUCTOR_GRID, FAQ, CTA sections in order), else `src/config/about.ts`; plus `contact` and `social` |
 | GET | `/api/v1/auth/providers` | public | configured OAuth providers `[{ id, name }]` for "Continue with …" buttons |
 | POST | `/api/v1/auth/app-sign-in` | public (10/min per IP) | `{ code, verifier }` from the mobile Google/Facebook flow (see Authentication) |
+| GET | `/api/v1/offers/app-signup` | public (session optional) | the app sign-up offer, or `null` while none runs: `{ headline, details, endsOn, course, batch, claimed, yourBatch }` (see below) |
 | GET | `/api/v1/student/dashboard` | `student.self` | cockpit payload |
 | GET | `/api/v1/student/courses` | `student.self` | enrollments with progress |
 | GET | `/api/v1/student/courses/:id/lessons/:lessonId` | enrolled | lesson content + signed video URL |
@@ -59,6 +60,15 @@ Cursor-based: `?cursor=<id>&limit=20`. Responses include `meta.nextCursor`.
 | POST | `/api/v1/uploads/presign` | authenticated | returns presigned PUT URL |
 | GET | `/api/v1/search?q=` | authenticated | scoped global search |
 | GET | `/api/health` | public | liveness |
+
+### App sign-up offer
+
+Whoever creates their account in the mobile app while the offer runs gets one course free (`src/server/services/app-signup-offer.ts`).
+
+- Set up in Admin → Settings → App sign-up offer: `offers.appSignupEnabled`, `offers.appSignupCourseSlug`, `offers.appSignupHeadline`, `offers.appSignupDetails`, `offers.appSignupEndsOn` (a Pakistan date, YYYY-MM-DD; a date that can't be read keeps the offer off). The page says whether it is running and why not.
+- `POST /api/v1/auth/register` enrols every new student. `POST /api/v1/auth/app-sign-in` (Google/Facebook) does so only when the account is at most 30 minutes old. The website's own sign-up does not.
+- The enrolment has no invoice, goes into the course's first OPEN or PLANNED batch with room (else no batch), happens once per student, pays no referral reward and is audited as `offer.app_signup`. A failure is logged and never fails the sign-up.
+- `GET /api/v1/offers/app-signup`: `batch` is the one a new sign-up joins, with `seatsLeft`. With a session, `claimed` says the offer gave this student the course (read from the audit entry; someone who paid for the same course is not "claimed") and `yourBatch` is the batch they were put in.
 
 ## Webhooks (inbound)
 
