@@ -33,6 +33,10 @@ export async function register() {
     if (e.STORAGE_DRIVER === "local") warnings.push("STORAGE_DRIVER is local, so uploads will not survive a redeploy");
     if (e.EMAIL_DRIVER === "console") warnings.push("EMAIL_DRIVER is console, so no email will actually be sent");
     for (const w of warnings) log.warn("configuration", { warning: w });
+
+    // Class reminders, every minute. Production only: see the note in the ticker.
+    const { startTicker } = await import("@/server/jobs/ticker");
+    startTicker();
   }
 
   if (e.OTEL_EXPORTER_OTLP_ENDPOINT) {

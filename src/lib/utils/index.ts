@@ -51,6 +51,13 @@ export function formatNumber(value: number, locale = "en"): string {
   return new Intl.NumberFormat(locale, { notation: value >= 10000 ? "compact" : "standard" }).format(value);
 }
 
+/**
+ * The institute's clock. Dates are formatted in this zone on the server and in
+ * the browser alike: the production server runs on UTC, which showed a 6 pm
+ * class as 13:00.
+ */
+export const SITE_TIME_ZONE = "Asia/Karachi";
+
 export function formatDate(
   date: Date | string | null | undefined,
   opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" },
@@ -59,7 +66,7 @@ export function formatDate(
   if (!date) return "—";
   const d = typeof date === "string" ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat(locale, opts).format(d);
+  return new Intl.DateTimeFormat(locale, { timeZone: SITE_TIME_ZONE, ...opts }).format(d);
 }
 
 export function formatDateTime(date: Date | string | null | undefined, locale = "en-GB"): string {

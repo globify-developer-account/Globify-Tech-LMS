@@ -54,6 +54,11 @@ const schema = z.object({
   WHATSAPP_ACCESS_TOKEN: z.string().optional(),
   WHATSAPP_VERIFY_TOKEN: z.string().optional(),
   WHATSAPP_APP_SECRET: z.string().optional(),
+  // Name of the approved Meta template for "your class starts soon" reminders.
+  // Without it reminders go as plain text, which WhatsApp only delivers to
+  // people who messaged the business number in the last 24 hours.
+  WHATSAPP_CLASS_REMINDER_TEMPLATE: z.string().optional(),
+  WHATSAPP_TEMPLATE_LANGUAGE: z.string().default("en"),
 
   SMS_DRIVER: z.enum(["console", "twilio"]).default("console"),
   TWILIO_ACCOUNT_SID: z.string().optional(),

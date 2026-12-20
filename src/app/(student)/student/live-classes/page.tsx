@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Video, PlayCircle, Sparkles } from "lucide-react";
 import { requireStudentProfile } from "@/server/auth/session";
 import { liveClassesForStudent } from "@/server/services/live-classes";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge, statusVariant } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
-import { JoinLiveButton } from "@/components/lms/join-live-button";
+import { LiveClassAction, LiveClassCard, type LiveClassSummary } from "@/components/lms/live-class-card";
+import { classClock, classPhase, classTimeLabel } from "@/lib/live-classes";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { enumLabel, epochMs, formatDateTime } from "@/lib/utils";
+import { epochMs } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Live classes" };
 export const dynamic = "force-dynamic";
@@ -16,34 +18,37 @@ export default async function LiveClassesPage() {
   const { studentId } = await requireStudentProfile();
   const classes = await liveClassesForStudent(studentId);
   const now = epochMs();
-  const upcoming = classes.filter((c) => c.status !== "CANCELLED" && c.endsAt.getTime() >= now - 3600000 && c.status !== "COMPLETED");
+  const phaseOf = (c: (typeof classes)[number]) => classPhase(c, now);
+  const upcoming = classes.filter((c) => ["upcoming", "open", "live"].includes(phaseOf(c)));
   const past = classes.filter((c) => !upcoming.includes(c)).reverse();
+  const summary = (c: (typeof classes)[number]): LiveClassSummary => ({ id: c.id, title: c.title, startsAt: c.startsAt.toISOString(), endsAt: c.endsAt.toISOString(), status: c.status, hasLink: !!c.meetingUrl, course: c.course.title, batch: c.batch?.name, host: c.host?.name });
+  const [next, ...later] = upcoming;
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Live classes" description="Join sessions, catch up on recordings and read the AI summary if you missed one." />
+      <PageHeader title="Live classes" description="Join your classes here, catch up on recordings and read the AI summary if you missed one." />
+      {next ? <LiveClassCard role="student" now={now} liveClass={summary(next)} detailsHref={`/student/live-classes/${next.id}`} /> : null}
       <section className="flex flex-col gap-3">
-        <h2 className="text-label text-fg-subtle">Upcoming</h2>
-        {upcoming.length ? (
+        <h2 className="text-label text-fg-subtle">{next ? "After that" : "Upcoming"}</h2>
+        {later.length ? (
           <ul className="surface divide-y divide-border">
-            {upcoming.map((c) => {
-              const startsIn = c.startsAt.getTime() - now;
-              const joinable = startsIn <= 15 * 60 * 1000 && c.endsAt.getTime() >= now;
+            {later.map((c) => {
               return (
                 <li key={c.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"><Video className="size-5" /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{c.title}</p>
-                    <p className="text-caption text-fg-muted">{c.course.title}{c.batch ? ` · ${c.batch.name}` : ""} · {formatDateTime(c.startsAt)} – {formatDateTime(c.endsAt).split(", ").pop()}{c.host ? ` · ${c.host.name}` : ""}</p>
+                    <p className="truncate font-medium"><Link href={`/student/live-classes/${c.id}`} className="hover:underline">{c.title}</Link></p>
+                    <p className="text-caption text-fg-muted">{c.course.title}{c.batch ? ` · ${c.batch.name}` : ""} · {classTimeLabel(c.startsAt)} – {classClock(c.endsAt)}{c.host ? ` · ${c.host.name}` : ""}</p>
                   </div>
-                  <Badge variant={statusVariant(c.status)}>{c.status === "LIVE" ? "Live now" : enumLabel(c.status)}</Badge>
-                  {joinable ? <JoinLiveButton liveClassId={c.id} size="sm" /> : <span className="text-caption text-fg-subtle">Join opens 15 min before</span>}
+                  <LiveClassAction role="student" now={now} liveClass={summary(c)} size="sm" />
                 </li>
               );
             })}
           </ul>
+        ) : next ? (
+          <p className="text-body-sm text-fg-subtle">Nothing else is scheduled yet.</p>
         ) : (
-          <EmptyState compact icon={<Video />} title="No upcoming live classes." description="Your instructor will schedule sessions for your batch." />
+          <EmptyState compact icon={<Video />} title="No upcoming live classes." description="When your teacher schedules a class it shows up here, and you get a reminder 30 minutes before it starts." />
         )}
       </section>
       {past.length ? (
@@ -56,9 +61,9 @@ export default async function LiveClassesPage() {
                   <span className="flex min-w-0 flex-1 items-center gap-3 pe-3">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{c.title}</span>
-                      <span className="block text-caption font-normal text-fg-muted">{c.course.title} · {formatDateTime(c.startsAt)}</span>
+                      <span className="block text-caption font-normal text-fg-muted">{c.course.title} · {classTimeLabel(c.startsAt)}</span>
                     </span>
-                    {c.attendance.length ? <Badge variant="success">Attended</Badge> : c.status === "CANCELLED" ? <Badge variant="danger">Cancelled</Badge> : <Badge>Missed</Badge>}
+                    {c.status === "CANCELLED" ? <Badge variant="danger">Cancelled</Badge> : c.attendance.length ? <Badge variant="success">Attended</Badge> : <Badge>Missed</Badge>}
                   </span>
                 </AccordionTrigger>
                 <AccordionContent className="flex flex-col gap-3">

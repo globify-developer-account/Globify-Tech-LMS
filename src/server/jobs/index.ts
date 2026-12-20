@@ -16,6 +16,7 @@ export interface JobPayloads {
   "invoice.render": { invoiceId: string };
   "risk.compute": { studentId?: string; all?: boolean };
   "liveclass.summarize": { liveClassId: string };
+  "liveclass.reminders": { source?: string };
   "analytics.daily": { date?: string };
   "backup.heartbeat": { source: string };
 }

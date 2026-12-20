@@ -8,7 +8,7 @@ import { renderAndStoreCertificate } from "@/server/services/certificates";
 import { renderAndStoreInvoice, runPaymentReminders } from "@/server/services/finance";
 import { computeAllRisk, computeRiskForEnrollment } from "@/server/services/risk";
 import { summarizeLiveClass } from "@/server/ai/summaries";
-import { sendUpcomingClassReminders } from "@/server/services/live-classes";
+import { sendDueClassReminders } from "@/server/services/live-classes";
 import { publishScheduledContent } from "@/server/services/cms";
 import { uncontactedLeadsDigest } from "@/server/services/crm";
 import { prisma } from "@/server/db/prisma";
@@ -45,9 +45,13 @@ export const processors: { [N in keyof JobPayloads]: Processor<N> } = {
   "liveclass.summarize": async (p) => {
     await summarizeLiveClass(p.liveClassId);
   },
+  /** Reminders 30 minutes before a class. Runs every minute in the web process and from /api/internal/cron?task=reminders. */
+  "liveclass.reminders": async () => {
+    await sendDueClassReminders();
+  },
   /** Daily housekeeping — schedule via cron (`0 6 * * *`) hitting /api/internal/cron or the worker's repeatable job. */
   "analytics.daily": async () => {
-    const results = await Promise.allSettled([runPaymentReminders(), computeAllRisk(), sendUpcomingClassReminders(), publishScheduledContent(), uncontactedLeadsDigest()]);
+    const results = await Promise.allSettled([runPaymentReminders(), computeAllRisk(), publishScheduledContent(), uncontactedLeadsDigest()]);
     results.forEach((r, i) => r.status === "rejected" && log.error("daily task failed", { index: i, error: String(r.reason) }));
   },
   "backup.heartbeat": async (p) => {

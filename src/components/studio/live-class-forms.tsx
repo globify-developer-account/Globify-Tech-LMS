@@ -14,11 +14,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
 
-export function ScheduleLiveClassDialog({ courses, batches, defaultOpen, defaultBatchId, liveDriver }: { courses: Array<{ id: string; title: string }>; batches: Array<{ id: string; name: string; courseId: string }>; defaultOpen?: boolean; defaultBatchId?: string; liveDriver: string }) {
+export function ScheduleLiveClassDialog({ courses, batches, defaultOpen, defaultBatchId, liveDriver, meetConnected = false }: { courses: Array<{ id: string; title: string }>; batches: Array<{ id: string; name: string; courseId: string }>; defaultOpen?: boolean; defaultBatchId?: string; liveDriver: string; meetConnected?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(!!defaultOpen);
   const defaultBatch = batches.find((b) => b.id === defaultBatchId);
-  const [form, setForm] = React.useState({ courseId: defaultBatch?.courseId ?? courses[0]?.id ?? "", batchId: defaultBatchId ?? null, title: "", description: "", startsAt: "", endsAt: "", provider: liveDriver === "zoom" ? "ZOOM" : "MANUAL", meetingUrl: "", meetingId: "", meetingPasscode: "" });
+  const [form, setForm] = React.useState({ courseId: defaultBatch?.courseId ?? courses[0]?.id ?? "", batchId: defaultBatchId ?? null, title: "", description: "", startsAt: "", endsAt: "", provider: meetConnected ? "GOOGLE_MEET" : liveDriver === "zoom" ? "ZOOM" : "MANUAL", meetingUrl: "", meetingId: "", meetingPasscode: "" });
   const [errors, setErrors] = React.useState<Record<string, string[]>>({});
   const [pending, start] = React.useTransition();
   const submit = () =>
@@ -26,7 +26,7 @@ export function ScheduleLiveClassDialog({ courses, batches, defaultOpen, default
       setErrors({});
       const res = await scheduleLiveClassAction({ ...form, provider: form.provider as never, startsAt: new Date(form.startsAt), endsAt: new Date(form.endsAt), lessonId: null });
       if (!res.ok) { setErrors(res.error.fields ?? {}); toast.error(res.error.message); return; }
-      toast.success("Live class scheduled. Students have been notified.");
+      toast.success("Live class scheduled. Students are reminded 30 minutes before it starts.");
       setOpen(false);
       router.refresh();
     });
@@ -47,8 +47,8 @@ export function ScheduleLiveClassDialog({ courses, batches, defaultOpen, default
             <Field label="Ends" htmlFor="lc-end" error={errors.endsAt}><Input id="lc-end" type="datetime-local" value={form.endsAt} onChange={(e) => setForm({ ...form, endsAt: e.target.value })} /></Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Platform" htmlFor="lc-prov"><SimpleSelect value={form.provider} onValueChange={(v) => setForm({ ...form, provider: v })} options={[{ value: "MANUAL", label: "Paste a link (any platform)" }, { value: "ZOOM", label: liveDriver === "zoom" ? "Zoom (auto-create)" : "Zoom (paste link)" }, { value: "GOOGLE_MEET", label: "Google Meet (paste link)" }, { value: "MICROSOFT_TEAMS", label: "Microsoft Teams (paste link)" }]} /></Field>
-            <Field label="Meeting link" htmlFor="lc-url" error={errors.meetingUrl} hint={form.provider === "ZOOM" && liveDriver === "zoom" ? "Leave blank to create the meeting automatically" : undefined}><Input id="lc-url" type="url" value={form.meetingUrl} onChange={(e) => setForm({ ...form, meetingUrl: e.target.value })} placeholder="https://" /></Field>
+            <Field label="Platform" htmlFor="lc-prov"><SimpleSelect value={form.provider} onValueChange={(v) => setForm({ ...form, provider: v })} options={[{ value: "MANUAL", label: "Paste a link (any platform)" }, { value: "ZOOM", label: liveDriver === "zoom" ? "Zoom (auto-create)" : "Zoom (paste link)" }, { value: "GOOGLE_MEET", label: meetConnected ? "Google Meet (link created for you)" : "Google Meet (paste link)" }, { value: "MICROSOFT_TEAMS", label: "Microsoft Teams (paste link)" }]} /></Field>
+            <Field label="Meeting link" htmlFor="lc-url" error={errors.meetingUrl} hint={(form.provider === "ZOOM" && liveDriver === "zoom") || (form.provider === "GOOGLE_MEET" && meetConnected) ? "Leave blank to create the meeting automatically" : undefined}><Input id="lc-url" type="url" value={form.meetingUrl} onChange={(e) => setForm({ ...form, meetingUrl: e.target.value })} placeholder="https://" /></Field>
           </div>
         </div>
         <DialogFooter>
@@ -82,7 +82,6 @@ export function LiveClassActions({ liveClass }: { liveClass: { id: string; statu
     });
   return (
     <div className="flex flex-wrap gap-1">
-      {liveClass.status === "SCHEDULED" ? <Button size="sm" variant="secondary" onClick={() => quick("LIVE")} loading={pending}>Go live</Button> : null}
       {liveClass.status === "LIVE" ? <Button size="sm" onClick={() => quick("COMPLETED")} loading={pending}>End class</Button> : null}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild><Button size="sm" variant="ghost">Details</Button></DialogTrigger>

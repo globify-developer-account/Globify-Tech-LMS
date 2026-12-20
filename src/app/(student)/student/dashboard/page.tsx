@@ -6,10 +6,12 @@ import { requireUser } from "@/server/auth/session";
 import { getStudentCockpit } from "@/server/services/students";
 import { CurrentCourseCard, StreakTile, WeekTile, LessonsTile, ProjectsTile, CertificatesTile } from "@/components/lms/dashboard-widgets";
 import { CourseCard } from "@/components/lms/course-card";
+import { LiveClassCard } from "@/components/lms/live-class-card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
-import { formatDateTime, formatMoney, relativeTime } from "@/lib/utils";
+import { classTimeLabel } from "@/lib/live-classes";
+import { epochMs, formatMoney, relativeTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -18,6 +20,7 @@ export default async function StudentDashboardPage() {
   const user = await requireUser();
   const [c, t] = await Promise.all([getStudentCockpit(user.id), getTranslations("student")]);
   const greeting = t("greeting", { period: c.greeting, name: c.student.firstName });
+  const nextClass = c.upcomingClasses[0];
 
   return (
     <div className="flex flex-col gap-8">
@@ -25,6 +28,15 @@ export default async function StudentDashboardPage() {
         <h1 className="text-h1">{greeting}</h1>
         <p className="text-body text-fg-muted">{t("greetingSub")}</p>
       </header>
+
+      {nextClass ? (
+        <LiveClassCard
+          role="student"
+          now={epochMs()}
+          detailsHref={`/student/live-classes/${nextClass.id}`}
+          liveClass={{ id: nextClass.id, title: nextClass.title, startsAt: nextClass.startsAt.toISOString(), endsAt: nextClass.endsAt.toISOString(), status: nextClass.status, hasLink: !!nextClass.meetingUrl, course: nextClass.course.title, batch: nextClass.batch?.name, host: nextClass.host?.name }}
+        />
+      ) : null}
 
       {c.current ? (
         <CurrentCourseCard course={c.current.course} progress={c.current.progress} lessonsCompleted={c.current.lessonsCompleted} lessonsTotal={c.current.lessonsTotal} nextLesson={c.nextLesson ? { id: c.nextLesson.id, title: c.nextLesson.title, type: c.nextLesson.type, durationSeconds: c.nextLesson.durationSeconds, moduleTitle: c.nextLesson.moduleTitle } : null} batch={c.current.batch} labels={{ current: t("currentCourse"), next: t("nextLesson"), resume: t("resume") }} />
@@ -53,9 +65,9 @@ export default async function StudentDashboardPage() {
                   <span className="flex size-9 items-center justify-center rounded-lg bg-accent-soft text-accent"><CalendarDays className="size-4" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{lc.title}</p>
-                    <p className="text-caption text-fg-muted">{lc.course.title} · {formatDateTime(lc.startsAt)}</p>
+                    <p className="text-caption text-fg-muted">{lc.course.title} · {classTimeLabel(lc.startsAt)}</p>
                   </div>
-                  <Button asChild size="sm" variant="secondary"><Link href="/student/live-classes">Details</Link></Button>
+                  <Button asChild size="sm" variant="secondary"><Link href={`/student/live-classes/${lc.id}`}>Details</Link></Button>
                 </li>
               ))}
               {c.dueAssignments.map((a) => (

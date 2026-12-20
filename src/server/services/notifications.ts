@@ -18,6 +18,17 @@ export interface NotifyInput {
   channels?: NotificationChannel[];
   /** Fallback copy when no template exists for a channel. */
   fallback?: { title: string; body: string };
+  /**
+   * An approved WhatsApp (Meta) message template to send in place of free
+   * text. WhatsApp only delivers free text to people who wrote to the
+   * business number in the last 24 hours, so anything sent on a schedule
+   * needs one. `params` fill {{1}}, {{2}}… of the template body, in order.
+   */
+  whatsappTemplate?: { name: string; language: string; params: string[] };
+  /** Label of the button in the email. Defaults to "Open Globify". */
+  ctaLabel?: string;
+  /** Hold the email / WhatsApp / push back by this long, to pace a large send. */
+  delayMs?: number;
 }
 
 /**
@@ -78,31 +89,55 @@ export async function notify(input: NotifyInput): Promise<void> {
         title,
         body,
         href: input.href ?? null,
-        data: input.data,
+        data: {
+          ...input.data,
+          ...(input.ctaLabel ? { ctaLabel: input.ctaLabel } : {}),
+          ...(channel === "WHATSAPP" && input.whatsappTemplate ? { whatsappTemplate: input.whatsappTemplate } : {}),
+        },
         status: channel === "IN_APP" ? "SENT" : "QUEUED",
         sentAt: channel === "IN_APP" ? new Date() : null,
       },
     });
-    if (channel !== "IN_APP") await enqueue("notification.dispatch", { notificationId: row.id });
+    if (channel !== "IN_APP") await enqueue("notification.dispatch", { notificationId: row.id }, input.delayMs ? { delayMs: input.delayMs } : undefined);
   }
+}
+
+/** The body of a WhatsApp template message: one text parameter per {{n}}, in order. */
+export function whatsappBodyComponents(params: string[]) {
+  return [{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }];
+}
+
+/** Delivery options that `notify` stored next to a notification's template data. */
+export function notificationExtras(data: unknown): { ctaLabel?: string; whatsappTemplate?: { name: string; language: string; params: string[] } } {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+  const d = data as Record<string, unknown>;
+  const t = d.whatsappTemplate as { name?: unknown; language?: unknown; params?: unknown } | undefined;
+  const template = t && typeof t.name === "string" && Array.isArray(t.params) ? { name: t.name, language: typeof t.language === "string" ? t.language : "en", params: t.params.map(String) } : undefined;
+  return { ctaLabel: typeof d.ctaLabel === "string" ? d.ctaLabel : undefined, whatsappTemplate: template };
 }
 
 /** Job processor: deliver a queued notification through its channel provider. */
 export async function dispatchNotification(notificationId: string): Promise<void> {
   const n = await prisma.notification.findUnique({ where: { id: notificationId }, include: { user: { select: { email: true, whatsapp: true, phone: true, name: true } } } });
   if (!n || n.status !== "QUEUED") return;
+  const extras = notificationExtras(n.data);
   try {
     if (n.channel === "EMAIL") {
       await emailProvider().send({
         to: n.user.email,
         subject: n.title,
-        html: emailLayout({ title: n.title, body: n.body.replace(/\n/g, "<br/>"), cta: n.href ? { label: "Open Globify", href: absoluteUrl(n.href) } : undefined }),
+        html: emailLayout({ title: n.title, body: n.body.replace(/\n/g, "<br/>"), cta: n.href ? { label: extras.ctaLabel ?? "Open Globify", href: absoluteUrl(n.href) } : undefined }),
         text: `${n.body}${n.href ? `\n\n${absoluteUrl(n.href)}` : ""}`,
       });
     } else if (n.channel === "WHATSAPP") {
       const to = n.user.whatsapp ?? n.user.phone;
       if (!to) throw new Error("No WhatsApp number");
-      await whatsappProvider().send({ to: normalizePhone(to), text: `${n.title}\n\n${n.body}${n.href ? `\n${absoluteUrl(n.href)}` : ""}` });
+      const template = extras.whatsappTemplate;
+      if (template) {
+        await whatsappProvider().send({ to: normalizePhone(to), template: { name: template.name, language: template.language, components: whatsappBodyComponents(template.params) } });
+      } else {
+        await whatsappProvider().send({ to: normalizePhone(to), text: `${n.title}\n\n${n.body}${n.href ? `\n${absoluteUrl(n.href)}` : ""}` });
+      }
     } else if (n.channel === "SMS") {
       const to = n.user.phone ?? n.user.whatsapp;
       if (!to) throw new Error("No phone number");

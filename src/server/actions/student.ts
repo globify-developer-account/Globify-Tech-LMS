@@ -22,7 +22,6 @@ import * as career from "@/server/services/career";
 import * as community from "@/server/services/community";
 import * as finance from "@/server/services/finance";
 import { enforceRateLimit } from "@/server/rate-limit";
-import { joinLiveClass } from "@/server/services/live-classes";
 import { studentCheckIn } from "@/server/services/batches";
 import { markRead } from "@/server/services/notifications";
 import { recomputeCourseStats } from "@/server/services/courses";
@@ -183,16 +182,6 @@ export async function submitProjectAction(input: z.infer<typeof projectSubmissio
 }
 
 // ───────────── Live classes & attendance ─────────────
-
-export async function joinLiveClassAction(liveClassId: string): Promise<ActionResult<{ url: string }>> {
-  try {
-    const { studentId } = await requireStudentProfile();
-    const url = await joinLiveClass(liveClassId, studentId);
-    return ok({ url });
-  } catch (error) {
-    return fail(error);
-  }
-}
 
 export async function qrCheckInAction(token: string): Promise<ActionResult<undefined>> {
   const parsed = qrAttendanceSchema.safeParse({ token });
